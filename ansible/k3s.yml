@@ -40,8 +40,10 @@
                 audiences: [kubelogin]          # Dex static client (kubernetes/dex/values.yaml)
               claimValidationRules:
                 # Dex already only issues tokens to these teams; check again here.
+                # Claim values are typed "any": dyn() is needed before exists(), or the API server
+                # refuses to start (a bad edit while it runs is only rejected on reload).
                 - expression: >-
-                    claims.?groups.orValue([]).exists(g, g in
+                    has(claims.groups) && dyn(claims.groups).exists(g, g in
                     ["p4radi53-lab:k3s-lab-admin", "p4radi53-lab:k3s-lab-viewer"])
                   message: not in an allowed GitHub team
               claimMappings:

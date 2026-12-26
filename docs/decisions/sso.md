@@ -146,3 +146,14 @@ Grafana pod ──https://dex.int.lab…──▶ 100.72.x (LB VIP, kube-proxy) 
 - **Rejected for now:** encrypting the file (`age`, not installed; where its key lives is undecided);
   a Bitwarden note (writing it from Ansible needs a Bitwarden token that can write, kept on the Mac);
   `ssh main sudo k3s kubectl` as the only way (depends on SSH); a Hetzner console password for `ops`.
+
+### 2026-12-26 · Gotcha: a CEL rule that doesn't compile stops the API server
+- **What happened:** the first rollout used `claims.?groups.orValue([]).exists(...)`. Claim values are
+  typed `any`, so it doesn't compile, and kube-apiserver exits at start with "invalid authentication
+  configuration": k3s crash-looped for about 2 minutes (pods kept running). Fixed on main by hand,
+  then in `ansible/k3s.yml`: `has(claims.groups) && dyn(claims.groups).exists(...)`.
+- **How to test a change safely:** while the API server runs, it checks the file on every change and
+  keeps the old config if the new one is invalid. Edit the file on main, wait about a minute, and
+  check `journalctl -u k3s | grep 'authentication config'` ("reloaded" vs "failed to validate") or
+  the metric `apiserver_authentication_config_controller_automatic_reloads_total{status=...}`. Only
+  restart k3s (or run `k3s.yml` with a `config.yaml` change) once it says "reloaded".
