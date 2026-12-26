@@ -96,3 +96,40 @@ Replaces "HTTP-01 only" from the cert-manager entry above for internal and wildc
   is needed for cert-manager to look up the zone ID (cert-manager Cloudflare docs).
 - **Rejected:** a global API key (full account access); committing the token, even encrypted, before
   Secrets have a proper tool (ESO/SOPS).
+
+### 2026-12-26 · Remaining internal UIs on traefik-internal
+Extends "Public/internal ingress split" (same file, 2026-12-23) from Grafana to every UI worth having.
+
+| URL (tailnet only) | Defined in | Login |
+|---|---|---|
+| https://prometheus.int.lab.p4radi53.com | `kubernetes/monitoring/values.yaml` (chart `prometheus.ingress`) | none |
+| https://alertmanager.int.lab.p4radi53.com | `kubernetes/monitoring/values.yaml` (chart `alertmanager.ingress`) | none |
+| https://argocd.int.lab.p4radi53.com | `kubernetes/argocd-ingress/` (app `argocd-ingress`) | Argo CD admin |
+| https://traefik-internal.int.lab.p4radi53.com/dashboard/ | `kubernetes/traefik-internal/values.yaml` (chart `ingressRoute.dashboard`) | none (read-only) |
+
+- **Decision:** all on `ingressClassName: traefik-internal`, TLS from its default wildcard certificate
+  (no new Certificate, no Let's Encrypt request, no DNS change: `*.int.lab` covers them).
+  Prometheus and Alertmanager also get `externalUrl`, so alert "source" links and Alertmanager links
+  point at these hosts instead of in-cluster names.
+- **Decision (Argo CD):** a plain Ingress in a new app `argocd-ingress`. Backend `argocd-server:80`
+  (plain HTTP, `server.insecure` from bootstrap); its NetworkPolicy already allows all ingress.
+- **Why not bootstrap.yml:** Ansible is run by hand, so an Ingress there would only change on the
+  next bootstrap run; GitOps applies it on merge. bootstrap keeps only what Argo CD can't start without.
+- **Rejected:** a file in `kubernetes/argocd/` synced by `root` (that folder is one Application per
+  file); adding the Ingress via the bootstrap HelmChart's `server.ingress` values.
+- **Skipped:** the public Traefik's dashboard. It would mean changing the one internet-facing
+  component (a dashboard IngressRoute on its private :8080 entrypoint, that port on its Service, an
+  Ingress via traefik-internal) for a page rarely needed. If ever added: never on its public
+  `websecure` entrypoint. Alloy's UI (a DaemonSet, so each request would hit a different node's instance;
+  `kubectl -n monitoring port-forward pod/<alloy-pod> 12345` instead); Loki (API only, Grafana is its
+  UI); cert-manager, External Secrets, Tailscale operator, kube-state-metrics, node-exporter (no UI).
+- **Gotcha:** the public Traefik's CRD provider has no class pin. Unpinned, it takes IngressRoutes with
+  no class or class `traefik` only, so traefik-internal's dashboard IngressRoute (the chart sets
+  `spec.ingressClassName: traefik-internal`) is skipped. Middlewares, TLSOptions and ServersTransports
+  are *not* filtered by class: keep that in mind for forward-auth middlewares.
+- **Consequence:** Prometheus, Alertmanager and traefik-internal's dashboard have no login, so anyone on
+  the tailnet can query metrics, silence alerts and read the routing config. Accepted while the tailnet
+  is just the admin's devices; SSO in front is a follow-up (backlog/internal-ingress.md).
+- **Gotcha:** the Argo CD CLI needs `--grpc-web` through this Ingress (Traefik speaks HTTP/1.1 to the
+  backend, not h2c). Argo CD's `url` setting (argocd-cm) is still the chart default; it only matters for
+  SSO redirects and links, and lives in bootstrap.yml.

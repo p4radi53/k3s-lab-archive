@@ -62,3 +62,13 @@ service:
   spec:
     type: LoadBalancer
     loadBalancerClass: tailscale   # the Tailscale operator, not the Hetzner CCM (LBs are off there anyway)
+
+# Dashboard (read-only, no login): https://traefik-internal.int.lab.p4radi53.com/dashboard/
+# The chart sets spec.ingressClassName: traefik-internal (from ingressClass.name) on the IngressRoute, so
+# the public Traefik, whose CRD provider only takes IngressRoutes without a class or with "traefik",
+# skips it. websecure is this Traefik's tailnet-only entrypoint; TLS from the default (wildcard) certificate.
+ingressRoute:
+  dashboard:
+    enabled: true
+    matchRule: Host(`traefik-internal.int.lab.p4radi53.com`)
+    entryPoints: [websecure]

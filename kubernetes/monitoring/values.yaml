@@ -10,7 +10,17 @@ kubeProxy: {enabled: false}
 kubeEtcd: {enabled: false}
 
 prometheus:
+  # Tailnet-only UI: https://prometheus.int.lab.p4radi53.com, served by traefik-internal like Grafana
+  # (TLS from its default wildcard certificate). Prometheus has no login: anyone on the tailnet can
+  # query it (accepted for now; SSO in front is in docs/backlog/internal-ingress.md).
+  ingress:
+    enabled: true
+    ingressClassName: traefik-internal
+    hosts: [prometheus.int.lab.p4radi53.com]
+    paths: [/]
+    pathType: Prefix
   prometheusSpec:
+    externalUrl: https://prometheus.int.lab.p4radi53.com   # "source" links on alerts point here
     retention: 7d
     retentionSize: 8GB          # stays below the 10 GB volume
     nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
@@ -123,7 +133,16 @@ additionalPrometheusRulesMap:
               description: No ExternalSecret can sync. Check `kubectl describe clustersecretstore {{ $labels.name }}`, the bitwarden-sdk-server pod and its TLS Secret, and the token in external-secrets/bitwarden-access-token.
 
 alertmanager:
+  # Tailnet-only UI: https://alertmanager.int.lab.p4radi53.com (same as Prometheus above: traefik-internal,
+  # wildcard certificate, no login of its own, so anyone on the tailnet can silence alerts).
+  ingress:
+    enabled: true
+    ingressClassName: traefik-internal
+    hosts: [alertmanager.int.lab.p4radi53.com]
+    paths: [/]
+    pathType: Prefix
   alertmanagerSpec:
+    externalUrl: https://alertmanager.int.lab.p4radi53.com   # links in notifications point here
     nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
     resources:
       requests: {cpu: 10m, memory: 32Mi}

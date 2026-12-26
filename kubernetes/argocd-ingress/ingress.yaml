@@ -1,0 +1,23 @@
+# Tailnet-only Argo CD UI: https://argocd.int.lab.p4radi53.com (login: the built-in admin account).
+# Argo CD itself is installed by ansible/bootstrap.yml; this Ingress is plain GitOps so it changes without
+# re-running Ansible (docs/decisions/ingress-tls.md). argocd-server runs with server.insecure, so the
+# backend is plain HTTP on port 80; TLS ends at traefik-internal (default wildcard certificate).
+# The UI uses gRPC-web over HTTP/1.1; for the CLI: argocd login argocd.int.lab.p4radi53.com --grpc-web
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-server
+  namespace: argocd
+spec:
+  ingressClassName: traefik-internal
+  rules:
+    - host: argocd.int.lab.p4radi53.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  name: http
