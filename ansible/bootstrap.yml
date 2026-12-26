@@ -193,15 +193,37 @@
             createNamespace: true
             valuesContent: |-
               fullnameOverride: argocd   # argocd-server etc., not argo-cd-argocd-server
+              global:
+                domain: argocd.int.lab.p4radi53.com   # argocd-cm url: builds the SSO redirect URI
               dex:
-                enabled: false         # SSO; the built-in admin account is enough
+                enabled: false         # SSO goes to the cluster's own Dex (kubernetes/dex/), not a bundled one
               notifications:
                 enabled: false         # alerts come from Prometheus in phase 3
               applicationSet:
                 replicas: 0            # app of apps instead of generated apps
               configs:
                 params:
-                  server.insecure: true  # UI only via port-forward / Tailscale, no TLS needed inside
+                  server.insecure: true  # TLS ends at traefik-internal (kubernetes/argocd-ingress/)
+                # Login through Dex (docs/decisions/sso.md). The server calls Dex at the same URL as the
+                # browser (the *.int.lab record is traefik-internal's Tailscale IP, routed in-cluster).
+                # Client secret: Secret argocd-oidc from Bitwarden (external-secrets/manifests/argocd-oidc.yaml).
+                # The local admin stays until SSO is tested; then admin.enabled: false (backlog/sso.md).
+                cm:
+                  oidc.config: |
+                    name: GitHub (Dex)
+                    issuer: https://dex.int.lab.p4radi53.com
+                    clientID: argocd
+                    clientSecret: $argocd-oidc:client-secret
+                    requestedScopes: [openid, profile, email, groups]
+                    enablePKCEAuthentication: true
+                # Teams → roles. No default role: anyone else who gets a Dex token sees nothing.
+                rbac:
+                  policy.default: ""
+                  scopes: "[groups]"
+                  policy.csv: |
+                    g, p4radi53-lab:k3s-lab-admin, role:admin
+                    g, p4radi53-lab:k3s-lab-viewer, role:readonly
+      tags: [argocd]   # config changes: ansible-playbook bootstrap.yml --tags argocd
 
     - name: Wait for the Argo CD Application CRD
       ansible.builtin.command: k3s kubectl wait --for condition=established --timeout=10s crd/applications.argoproj.io

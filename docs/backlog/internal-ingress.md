@@ -45,7 +45,7 @@ private:  *.int.lab.p4radi53.com  → 100.x.y.z       → traefik-internal  (tai
   traefik-internal's dashboard (decisions/ingress-tls.md, "Remaining internal UIs").
 - SSO in front of the UIs without a login (Prometheus, Alertmanager, traefik-internal dashboard): oauth2-proxy
   or Traefik forward-auth against Dex. Today anyone on the tailnet reaches them.
-- Argo CD: set `global.domain` (argocd-cm `url`) to `argocd.int.lab.p4radi53.com` in bootstrap.yml,
-  needed for SSO redirects.
+- ~~Argo CD: set `global.domain` (argocd-cm `url`) to `argocd.int.lab.p4radi53.com` in bootstrap.yml,
+  needed for SSO redirects.~~ Done with Argo CD SSO (backlog/sso.md, item 1).
 - Optional: ServiceMonitor for traefik-internal's metrics; move the remaining Tailscale proxies to
   ProxyClass `worker-small`.

@@ -1,12 +1,21 @@
 # SSO follow-ups (Dex + GitHub)
 
-Status: Grafana done, kubectl in PR (backlog/kubelogin.md) · Added: 2026-12-26 · Decision: decisions/sso.md
+Status: Grafana and kubectl done, Argo CD in PR · Added: 2026-12-26 · Decision: decisions/sso.md
 
 Each item is its own PR. Every consumer maps the same two groups, `p4radi53-lab:k3s-lab-admin` and
 `p4radi53-lab:k3s-lab-viewer`, and denies the rest. Client secrets go in Bitwarden as
 `dex-<client>-oauth-client-secret`, with a key in `dex/dex-clients` plus a copy in the app's namespace.
 
 ## 1. Argo CD SSO, then disable the local admin
+Status: SSO in PR (config in `ansible/bootstrap.yml`, see decisions/sso.md). Rollout after merge:
+1. Before merging: Bitwarden secret `dex-argocd-oauth-client-secret` (`openssl rand -hex 32`) in
+   project `k3s-lab`. Without it `dex-clients` can't sync and Dex's new env var has no key.
+2. After merging: `kubectl -n argocd get externalsecret argocd-oidc` SecretSynced; the Dex pod restarted.
+3. From `ansible/`: `ansible-playbook bootstrap.yml --tags argocd --check --diff`, then without `--check`.
+4. Test: "Log in via GitHub (Dex)" as admin (can sync) and as viewer (read-only); admin password still works.
+5. Follow-up PR: `admin.enabled: "false"`; delete `argocd-initial-admin-secret`.
+Later: Argo CD manages itself (own Application + values in Git). Needs a plan for handing the release
+over from k3s's helm-controller without an uninstall.
 - Argo CD's `oidc.config` against Dex (not its bundled Dex), client `argocd`, Bitwarden
   `dex-argocd-oauth-client-secret`. RBAC: `g, p4radi53-lab:k3s-lab-admin, role:admin` and
   `g, p4radi53-lab:k3s-lab-viewer, role:readonly`; `policy.default: ""`.

@@ -37,6 +37,8 @@ envVars:
   # One key per static client in dex/dex-clients (Bitwarden "dex-<client>-oauth-client-secret").
   - name: GRAFANA_CLIENT_SECRET
     valueFrom: {secretKeyRef: {name: dex-clients, key: grafana}}
+  - name: ARGOCD_CLIENT_SECRET
+    valueFrom: {secretKeyRef: {name: dex-clients, key: argocd}}
 
 # Tailnet only: traefik-internal, TLS from its default *.int.lab wildcard certificate (no tls section).
 # Pods reach the same URL: the record points at traefik-internal's Tailscale LoadBalancer IP, which
@@ -90,6 +92,12 @@ config:
       secretEnv: GRAFANA_CLIENT_SECRET
       redirectURIs:
         - https://grafana.int.lab.p4radi53.com/login/generic_oauth
+    # Argo CD UI (oidc.config in ansible/bootstrap.yml). The CLI is not wired up: kubectl is the CLI way in.
+    - id: argocd
+      name: Argo CD
+      secretEnv: ARGOCD_CLIENT_SECRET
+      redirectURIs:
+        - https://argocd.int.lab.p4radi53.com/auth/callback
     # kubectl on the Mac (kubelogin). Public: a CLI can't keep a secret, so PKCE instead and no
     # Bitwarden entry. kubelogin listens on localhost:8000, or 18000 if 8000 is taken. The API server
     # accepts tokens whose audience is this ID (ansible/k3s.yml, authentication-config.yaml).

@@ -157,3 +157,17 @@ Grafana pod ──https://dex.int.lab…──▶ 100.72.x (LB VIP, kube-proxy) 
   check `journalctl -u k3s | grep 'authentication config'` ("reloaded" vs "failed to validate") or
   the metric `apiserver_authentication_config_controller_automatic_reloads_total{status=...}`. Only
   restart k3s (or run `k3s.yml` with a `config.yaml` change) once it says "reloaded".
+
+### 2026-12-26 · Argo CD logs in through Dex; config stays in bootstrap.yml
+- **Decision:** Argo CD's `oidc.config` against the cluster's Dex (client `argocd`, PKCE plus a
+  client secret from Bitwarden `dex-argocd-oauth-client-secret`, read as `$argocd-oidc:client-secret`).
+  RBAC: `k3s-lab-admin` → `role:admin`, `k3s-lab-viewer` → `role:readonly`, `policy.default: ""`.
+  `global.domain` sets argocd-cm `url` (the redirect URI). The local `admin` stays until SSO is
+  tested, then a follow-up PR sets `admin.enabled: false`.
+- **Where the config lives:** in the Argo CD HelmChart in `ansible/bootstrap.yml`
+  (`--tags argocd`), not in Git through Argo CD. Moving Argo CD under its own management means
+  removing that HelmChart, and k3s's helm-controller uninstalls a chart whose HelmChart goes away, so
+  it is its own migration (backlog/sso.md), not part of the SSO change.
+- **Rejected:** Argo CD's bundled Dex (a second Dex with its own GitHub app); patching argocd-cm from
+  Git (helm-controller and Argo CD would overwrite each other); a CLI client (`cliClientID`): kubectl
+  already does everything the CLI would.

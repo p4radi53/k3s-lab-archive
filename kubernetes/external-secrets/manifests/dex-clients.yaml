@@ -19,3 +19,6 @@ spec:
     - secretKey: grafana
       remoteRef:
         key: dex-grafana-oauth-client-secret
+    - secretKey: argocd
+      remoteRef:
+        key: dex-argocd-oauth-client-secret
