@@ -205,6 +205,39 @@ grafana:
     hosts: [grafana.int.lab.p4radi53.com]
     path: /
     pathType: Prefix
+  # SSO through Dex (kubernetes/dex, docs/decisions/sso.md). The admin user above stays as break-glass
+  # (login form kept). Grafana's backend calls Dex at the same URL as the browser: the *.int.lab record
+  # points at traefik-internal's Tailscale LoadBalancer IP, which kube-proxy routes inside the cluster.
+  # Client secret from Bitwarden "dex-grafana-oauth-client-secret" (external-secrets/manifests/grafana-oauth.yaml).
+  # optional: without the Secret Grafana still starts (break-glass login works, SSO fails). Env is read
+  # at start, so restart Grafana once the Secret exists or after rotating it.
+  envValueFrom:
+    GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+      secretKeyRef: {name: grafana-oauth, key: client-secret, optional: true}
+  grafana.ini:
+    server:
+      root_url: https://grafana.int.lab.p4radi53.com   # builds the redirect URI Dex has registered
+    auth.generic_oauth:
+      enabled: true
+      name: GitHub (Dex)
+      client_id: grafana
+      scopes: openid email profile groups offline_access
+      auth_url: https://dex.int.lab.p4radi53.com/auth
+      token_url: https://dex.int.lab.p4radi53.com/token
+      api_url: https://dex.int.lab.p4radi53.com/userinfo
+      use_pkce: true
+      use_refresh_token: true
+      login_attribute_path: preferred_username   # GitHub login
+      email_attribute_path: email
+      name_attribute_path: name
+      # Teams → roles; anything else maps to '' and role_attribute_strict denies the login
+      # (no default role). Dex already lets in only these two teams; this is the app-side gate.
+      role_attribute_path: >-
+        contains(groups[*], 'p4radi53-lab:k3s-lab-admin') && 'Admin' ||
+        contains(groups[*], 'p4radi53-lab:k3s-lab-viewer') && 'Viewer' || ''
+      role_attribute_strict: true
+      allow_assign_grafana_admin: false   # server admin stays with the break-glass user
+      allow_sign_up: true                 # first login creates the user
 
 prometheusOperator:
   nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}

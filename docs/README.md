@@ -23,6 +23,7 @@ this repo plus a few secrets in `~/.env`.
 | Hosts (hardening, k3s) and cluster bootstrap | Ansible | `ansible/` |
 | Everything inside the cluster | Argo CD (app of apps) | `kubernetes/` |
 | App secrets (pulled into Secrets) | Bitwarden Secrets Manager + External Secrets | `kubernetes/external-secrets/` |
+| SSO for internal UIs | Dex + GitHub org teams | `kubernetes/dex/` |
 | Checks | GitHub Actions (static only) | `.github/workflows/` |
 | Protection of `main` (PR + green CI) | GitHub repository ruleset | `.github/rulesets/` |
 
@@ -39,10 +40,12 @@ this repo plus a few secrets in `~/.env`.
   - [observability.md](decisions/observability.md): kube-prometheus-stack, Grafana, Loki, Alloy
   - [tailscale-operator.md](decisions/tailscale-operator.md): the operator, tags, ProxyClass
   - [secrets.md](decisions/secrets.md): Bitwarden Secrets Manager, External Secrets Operator, SDK server
+  - [sso.md](decisions/sso.md): Dex with GitHub (org teams as groups), Grafana login, how pods reach the issuer
 - `runbooks/`: commands in order. [rebuild.md](runbooks/rebuild.md) (destroy and rebuild from Git).
 - `backlog/`: one file per planned change (problem, proposed solution, costs).
   - [internal-ingress.md](backlog/internal-ingress.md) (done; follow-ups listed there)
   - [secrets-to-bitwarden.md](backlog/secrets-to-bitwarden.md) (in progress)
+  - [sso.md](backlog/sso.md): Argo CD SSO, oauth2-proxy, kubectl via Dex, break-glass runbook
 
 How the components work is left to their official docs and the comments in the manifests; these
 docs keep only what exists nowhere else: why, what was rejected, and what bit us.

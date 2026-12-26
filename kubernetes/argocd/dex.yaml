@@ -1,0 +1,31 @@
+# Dex: the OIDC issuer for internal UIs (https://dex.int.lab.p4radi53.com, tailnet only), with GitHub
+# (org p4radi53-lab, its teams as groups) as the upstream. Chart from dexidp, values from this repo.
+# Its Secrets come from Bitwarden (kubernetes/external-secrets/manifests/dex-*.yaml).
+# See docs/decisions/sso.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dex
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://charts.dexidp.io
+      chart: dex
+      targetRevision: 0.26.0   # Dex v2.46.0
+      helm:
+        releaseName: dex
+        valueFiles:
+          - $values/kubernetes/dex/values.yaml
+    - repoURL: https://github.com/p4radi53/k3s-lab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dex
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

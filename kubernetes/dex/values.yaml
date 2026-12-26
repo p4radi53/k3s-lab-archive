@@ -1,0 +1,92 @@
+# Dex Helm values (applied by Argo CD: kubernetes/argocd/dex.yaml). See docs/decisions/sso.md.
+#
+# OIDC issuer for internal UIs. Upstream login is GitHub; groups are GitHub teams of the org
+# p4radi53-lab, sent as "<org>:<team-slug>":
+#   p4radi53-lab:k3s-lab-admin    admin in every app
+#   p4radi53-lab:k3s-lab-viewer   read-only in every app
+# Only members of those two teams can log in at all; each app still denies what it can't map.
+#
+# No secret is in this file: the chart renders `config` into a Secret, and every credential in it is a
+# $VAR / secretEnv reference that Dex fills from environment variables at start. Those come from
+# Secrets that External Secrets syncs from Bitwarden (kubernetes/external-secrets/manifests/dex-*.yaml).
+# Dex reads its config only at start: after rotating a secret, restart the pod.
+
+replicaCount: 1
+
+nodeSelector:
+  kubernetes.io/hostname: k3s-lab-worker-1   # main is the busier node
+
+resources:
+  requests: {cpu: 10m, memory: 32Mi}
+  limits: {memory: 96Mi}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001    # the image's USER is "dex:dex" by name; runAsNonRoot needs the numeric ID
+  runAsGroup: 1001   # (uid/gid 1001 in Dex's Dockerfile)
+  seccompProfile: {type: RuntimeDefault}
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities: {drop: [ALL]}
+
+envVars:
+  - name: GITHUB_CLIENT_ID
+    valueFrom: {secretKeyRef: {name: dex-github, key: client-id}}
+  - name: GITHUB_CLIENT_SECRET
+    valueFrom: {secretKeyRef: {name: dex-github, key: client-secret}}
+  # One key per static client in dex/dex-clients (Bitwarden "dex-<client>-oauth-client-secret").
+  - name: GRAFANA_CLIENT_SECRET
+    valueFrom: {secretKeyRef: {name: dex-clients, key: grafana}}
+
+# Tailnet only: traefik-internal, TLS from its default *.int.lab wildcard certificate (no tls section).
+# Pods reach the same URL: the record points at traefik-internal's Tailscale LoadBalancer IP, which
+# kube-proxy routes inside the cluster (ipMode VIP), so the issuer is the same URL for browsers and pods.
+ingress:
+  enabled: true
+  className: traefik-internal
+  hosts:
+    - host: dex.int.lab.p4radi53.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+config:
+  issuer: https://dex.int.lab.p4radi53.com
+
+  # Refresh tokens, auth requests etc. as CRDs in the dex namespace (the chart's RBAC allows it;
+  # Dex creates the CRDs at start). Nothing to back up: losing them only logs everyone out.
+  storage:
+    type: kubernetes
+    config:
+      inCluster: true
+
+  oauth2:
+    skipApprovalScreen: true      # all clients are ours; no "allow Grafana to see your profile" page
+    responseTypes: [code]
+
+  enablePasswordDB: false         # no local users: GitHub is the only way in (break-glass is per app)
+
+  connectors:
+    - type: github
+      id: github
+      name: GitHub
+      config:
+        clientID: $GITHUB_CLIENT_ID
+        clientSecret: $GITHUB_CLIENT_SECRET
+        redirectURI: https://dex.int.lab.p4radi53.com/callback
+        # Gate for every app: a member of neither team gets no token. Dex only puts these teams in
+        # the groups claim. The OAuth app is owned by a personal account, so an org owner must grant
+        # it access to the org once (GitHub's org OAuth app access restrictions).
+        orgs:
+          - name: p4radi53-lab
+            teams: [k3s-lab-admin, k3s-lab-viewer]
+        teamNameField: slug       # stable, lowercase; renaming a team breaks mappings visibly
+        useLoginAsID: false       # user ID = GitHub's numeric ID (survives a username change)
+
+  # One static client per app with native OIDC. Secrets by env var, never inline.
+  staticClients:
+    - id: grafana
+      name: Grafana
+      secretEnv: GRAFANA_CLIENT_SECRET
+      redirectURIs:
+        - https://grafana.int.lab.p4radi53.com/login/generic_oauth

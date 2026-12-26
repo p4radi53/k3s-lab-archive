@@ -113,6 +113,12 @@ jobs:
           helm template traefik-internal traefik/traefik --version 43.3.1 -n traefik-internal --skip-crds \
             -f kubernetes/traefik-internal/values.yaml \
             | kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" -
+      - name: dex chart with our values
+        run: |
+          helm repo add dex https://charts.dexidp.io
+          helm template dex dex/dex --version 0.26.0 -n dex \
+            -f kubernetes/dex/values.yaml \
+            | kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: external-secrets chart with our values
         run: |
           helm repo add external-secrets https://charts.external-secrets.io
