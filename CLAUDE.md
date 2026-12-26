@@ -91,7 +91,7 @@ and `gitleaks` are not (ask before installing). Versions are pinned in `ci.yml`.
 # Terraform (from terraform/)
 terraform fmt -check -recursive -diff
 terraform init -backend=false -lockfile=readonly -input=false && terraform validate
-# Ansible (from ansible/; production profile, includes syntax check)
+# Ansible (from ansible/; production profile, includes syntax check). Disabled in CI for now (TODO in ci.yml)
 ansible-galaxy collection install -r requirements.yml -p collections && ansible-lint
 # Plain manifests (repo root)
 CRD='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
