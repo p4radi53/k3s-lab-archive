@@ -9,12 +9,50 @@
   become: true
   vars:
     k3s_version: v1.37.4+k3s1
+    k3s_auth_config: /etc/rancher/k3s/authentication-config.yaml
+    dex_issuer: https://dex.int.lab.p4radi53.com
+  handlers:
+    - name: Restart k3s server
+      ansible.builtin.systemd_service:
+        name: k3s
+        state: restarted
   tasks:
     - name: K3s config directory
       ansible.builtin.file:
         path: /etc/rancher/k3s
         state: directory
         mode: "0755"
+
+    # kubectl through Dex (docs/decisions/sso.md). Must exist before k3s starts with the flag below.
+    # The API server reloads this file when it changes: editing it needs no restart.
+    # It reaches the issuer from the host: kube-proxy routes the traefik-internal LB IP in OUTPUT too.
+    # If Dex is down the API server still starts; only OIDC logins fail (break-glass: admin cert).
+    - name: API server authentication config (OIDC through Dex)
+      ansible.builtin.copy:
+        dest: "{{ k3s_auth_config }}"
+        mode: "0600"
+        content: |
+          apiVersion: apiserver.config.k8s.io/v1
+          kind: AuthenticationConfiguration
+          jwt:
+            - issuer:
+                url: {{ dex_issuer }}
+                audiences: [kubelogin]          # Dex static client (kubernetes/dex/values.yaml)
+              claimValidationRules:
+                # Dex already only issues tokens to these teams; check again here.
+                - expression: >-
+                    claims.?groups.orValue([]).exists(g, g in
+                    ["p4radi53-lab:k3s-lab-admin", "p4radi53-lab:k3s-lab-viewer"])
+                  message: not in an allowed GitHub team
+              claimMappings:
+                username: {claim: email, prefix: "oidc:"}   # email_verified is checked automatically
+                groups: {claim: groups, prefix: "oidc:"}    # RBAC: kubernetes/rbac/
+                uid: {claim: sub}
+              userValidationRules:
+                - expression: "!user.username.startsWith('system:')"
+                  message: username must not use the reserved system prefix
+                - expression: "user.groups.all(g, !g.startsWith('system:'))"
+                  message: groups must not use the reserved system prefix
 
     - name: K3s server config
       ansible.builtin.copy:
@@ -31,8 +69,11 @@
             - servicelb                     # needs the built-in CCM anyway; Traefik uses hostPort
           kubelet-arg:
             - cloud-provider=external
+          kube-apiserver-arg:
+            - authentication-config={{ k3s_auth_config }}
           secrets-encryption: true
           write-kubeconfig-mode: "0600"
+      notify: Restart k3s server
 
     - name: Download k3s install script (pinned to the k3s release)
       ansible.builtin.get_url:
@@ -46,6 +87,10 @@
         INSTALL_K3S_VERSION: "{{ k3s_version }}"
       args:
         creates: /usr/local/bin/k3s
+
+    # A changed config.yaml only takes effect on restart (a few seconds without API; pods keep running).
+    - name: Apply a changed k3s config now
+      ansible.builtin.meta: flush_handlers
 
     - name: Wait for the API server
       ansible.builtin.command: k3s kubectl get --raw /readyz
@@ -67,18 +112,72 @@
         src: /etc/rancher/k3s/k3s.yaml
       register: k3s_kubeconfig
       no_log: true
+      tags: [break-glass]
 
-    - name: Save kubeconfig on this Mac (~/.kube/k3s-lab.yaml, outside the repo)
+    # Break-glass only (docs/runbooks/break-glass.md): system:masters, ~1 year, no RBAC can revoke it,
+    # and it doesn't need Dex or GitHub. Not for daily use. Refresh after a rebuild or before it expires:
+    #   ansible-playbook k3s.yml --tags break-glass
+    - name: Save break-glass admin kubeconfig on this Mac (~/.kube/k3s-lab-break-glass.yaml)
       ansible.builtin.copy:
-        dest: "~/.kube/k3s-lab.yaml"
+        dest: "~/.kube/k3s-lab-break-glass.yaml"
         mode: "0600"
         content: >-
           {{ k3s_kubeconfig.content | b64decode
              | replace('https://127.0.0.1:6443', 'https://' ~ inventory_hostname ~ ':6443')
-             | replace(': default', ': k3s-lab') }}
+             | replace(': default', ': k3s-lab-break-glass') }}
       delegate_to: localhost
       become: false
       no_log: true
+      tags: [break-glass]
+
+    - name: Read the admin certificate's end date
+      ansible.builtin.command: openssl x509 -noout -enddate -in /var/lib/rancher/k3s/server/tls/client-admin.crt
+      register: admin_cert_end
+      changed_when: false
+      check_mode: false
+      tags: [break-glass]
+
+    - name: Show when the break-glass kubeconfig stops working
+      ansible.builtin.debug:
+        msg: "Break-glass admin cert {{ admin_cert_end.stdout }} (refresh before then: --tags break-glass)"
+      tags: [break-glass]
+
+    # Daily kubectl: no credential in the file, kubelogin logs in through Dex (needs kubectl-oidc_login
+    # on PATH, see docs/runbooks/break-glass.md). Tokens are cached in the macOS keychain.
+    - name: Save daily kubeconfig on this Mac (~/.kube/k3s-lab.yaml, login through Dex)
+      ansible.builtin.copy:
+        dest: "~/.kube/k3s-lab.yaml"
+        mode: "0600"
+        content: |
+          apiVersion: v1
+          kind: Config
+          clusters:
+            - name: k3s-lab
+              cluster:
+                server: https://{{ inventory_hostname }}:6443
+                certificate-authority-data: {{ (k3s_kubeconfig.content | b64decode | from_yaml).clusters[0].cluster['certificate-authority-data'] }}
+          users:
+            - name: k3s-lab-oidc
+              user:
+                exec:
+                  apiVersion: client.authentication.k8s.io/v1
+                  interactiveMode: Never
+                  command: kubectl
+                  args:
+                    - oidc-login
+                    - get-token
+                    - --oidc-issuer-url={{ dex_issuer }}
+                    - --oidc-client-id=kubelogin
+                    - --oidc-extra-scope=email
+                    - --oidc-extra-scope=groups
+                    - --oidc-extra-scope=offline_access
+                    - --token-cache-storage=keyring
+          contexts:
+            - name: k3s-lab
+              context: {cluster: k3s-lab, user: k3s-lab-oidc}
+          current-context: k3s-lab
+      delegate_to: localhost
+      become: false
 
 - name: K3s agents
   hosts: k3s_workers

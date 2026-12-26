@@ -1,6 +1,6 @@
 # SSO follow-ups (Dex + GitHub)
 
-Status: Grafana done · Added: 2026-12-26 · Decision: decisions/sso.md
+Status: Grafana done, kubectl in PR (backlog/kubelogin.md) · Added: 2026-12-26 · Decision: decisions/sso.md
 
 Each item is its own PR. Every consumer maps the same two groups, `p4radi53-lab:k3s-lab-admin` and
 `p4radi53-lab:k3s-lab-viewer`, and denies the rest. Client secrets go in Bitwarden as
@@ -24,6 +24,7 @@ Each item is its own PR. Every consumer maps the same two groups, `p4radi53-lab:
   before relying on it.
 
 ## 3. kubectl through Dex (kubelogin, API server OIDC)
+Status: in PR, see `backlog/kubelogin.md` (rollout and follow-ups).
 - Separate from the UI work: the **API server** trusts Dex. It's k3s server config on main
   (structured `AuthenticationConfiguration` via `kube-apiserver-arg`), changed by Ansible with a k3s
   restart, not by Argo CD.
@@ -35,6 +36,7 @@ Each item is its own PR. Every consumer maps the same two groups, `p4radi53-lab:
 - Needs its own rollback plan (restore the previous k3s config, restart).
 
 ## 4. Break-glass runbook
+Status: written with item 3 (`runbooks/break-glass.md`); extend it for Argo CD after item 1.
 `docs/runbooks/break-glass.md`: what to use when Dex, GitHub or Bitwarden is down.
 - Grafana: the `grafana-admin` user (password from `monitoring/grafana-admin`, copy with `pbcopy`).
 - Argo CD: kubectl with the certificate kubeconfig (after item 1 disables the local admin).

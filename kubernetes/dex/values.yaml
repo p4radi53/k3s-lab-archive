@@ -90,3 +90,20 @@ config:
       secretEnv: GRAFANA_CLIENT_SECRET
       redirectURIs:
         - https://grafana.int.lab.p4radi53.com/login/generic_oauth
+    # kubectl on the Mac (kubelogin). Public: a CLI can't keep a secret, so PKCE instead and no
+    # Bitwarden entry. kubelogin listens on localhost:8000, or 18000 if 8000 is taken. The API server
+    # accepts tokens whose audience is this ID (ansible/k3s.yml, authentication-config.yaml).
+    - id: kubelogin
+      name: kubectl
+      public: true
+      redirectURIs:
+        - http://localhost:8000
+        - http://localhost:18000
+
+  # Set explicitly so Dex's defaults don't matter. For all clients (Grafana too: it refreshes on its
+  # own). A refresh re-reads GitHub teams, so removing someone from a team takes effect within idTokens.
+  expiry:
+    idTokens: 1h
+    refreshTokens:
+      validIfNotUsedFor: 24h      # idle a day: log in again
+      absoluteLifetime: 168h      # and at least once a week, however active

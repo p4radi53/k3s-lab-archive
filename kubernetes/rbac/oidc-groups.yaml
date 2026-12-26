@@ -1,0 +1,30 @@
+# Cluster rights for people who log in to kubectl through Dex (kubelogin). See docs/decisions/sso.md.
+# The API server prefixes Dex's groups with "oidc:" (ansible/k3s.yml, authentication-config.yaml),
+# so a token can never claim a built-in group such as system:masters.
+# Anyone in neither GitHub team gets no token from Dex, and with no binding has no rights here either.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-k3s-lab-admin
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: oidc:p4radi53-lab:k3s-lab-admin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+---
+# Built-in "view": read most objects in every namespace, but not Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: oidc-k3s-lab-viewer
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: oidc:p4radi53-lab:k3s-lab-viewer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view

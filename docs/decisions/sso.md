@@ -101,3 +101,48 @@ Grafana pod ──https://dex.int.lab…──▶ 100.72.x (LB VIP, kube-proxy) 
   `server.root_url` is set so the redirect URI matches the one Dex has registered.
 - **Why:** server admin stays with the break-glass account, which doesn't depend on Dex, GitHub or
   Bitwarden.
+
+### 2026-12-26 · kubectl through Dex: kubelogin + structured API server authentication
+- **Decision:** the API server trusts Dex as a JWT issuer through a structured
+  `AuthenticationConfiguration` (`/etc/rancher/k3s/authentication-config.yaml`, written by
+  `ansible/k3s.yml`, passed with `kube-apiserver-arg: authentication-config=…`). Audience `kubelogin`, a
+  public Dex client (PKCE, no secret). Username from `email`, groups from `groups`, both prefixed
+  `oidc:`; CEL rules again require one of the two teams and refuse `system:` names. RBAC in Git
+  (`kubernetes/rbac/`, Argo CD app `rbac`): `oidc:p4radi53-lab:k3s-lab-admin` → `cluster-admin`,
+  `oidc:p4radi53-lab:k3s-lab-viewer` → `view` (no Secrets). kubelogin v1.36.5 on the Mac, tokens in
+  the macOS keychain.
+- **Why:** the k3s admin certificate is `system:masters` (RBAC can't limit or revoke it), valid a year,
+  and was used every day. OIDC gives per-person identity, short tokens and rights in Git, with the same
+  GitHub teams as every other app. Structured config is GA on k3s 1.37, adds CEL validation, and the
+  API server reloads it when the file changes, so only adding the flag restarts k3s.
+- **Rejected:** `--oidc-*` flags (no CEL, every change restarts k3s); the Tailscale operator's API
+  server proxy (less work, but identity is the tailnet login, not GitHub teams; maybe later as a second
+  way in); Pinniped (two components, built for clusters where you can't set API server flags);
+  Teleport (hundreds of MiB, the good parts are paid); short-lived certificates from Vault/step-ca
+  (another system to run).
+- **Reaching the issuer:** the API server is a host process on main, not a pod. Checked from the host:
+  `dex.int.lab.p4radi53.com` → `100.72.119.100`, and nat `OUTPUT → KUBE-SERVICES` routes that LB IP to
+  the traefik-internal pod, so discovery works from the host with the system trust store. Same caveat
+  as the pods (`ipMode: VIP`, the `*.int.lab` record).
+- **When Dex is down:** the JWT authenticator fetches Dex's keys in the background, so the API server
+  starts and serves certificate and service-account requests; only OIDC logins fail. To be confirmed
+  in the rollout test (Dex scaled to 0, k3s restarted).
+
+### 2026-12-26 · Token lifetimes: ID tokens 1h, log in again after 24h idle or 7 days
+- **Decision:** Dex `expiry`: `idTokens: 1h`, `refreshTokens.validIfNotUsedFor: 24h`,
+  `absoluteLifetime: 168h`. For all clients (Grafana too).
+- **Why:** before, Dex's defaults (24h ID tokens, no absolute limit) let an active session refresh
+  forever, which companies don't allow for admin access. A refresh re-reads GitHub teams, so removing
+  someone takes effect within an hour. Logging in again is usually one click, as GitHub keeps its own
+  browser session. 7 days rather than a company-style 24h: a one-person lab, not a compliance target.
+
+### 2026-12-26 · Break-glass: the admin kubeconfig in its own file, out of daily use
+- **Decision:** `k3s.yml` writes the admin certificate kubeconfig to `~/.kube/k3s-lab-break-glass.yaml`
+  (0600) and the daily, credential-free kubelogin kubeconfig to `~/.kube/k3s-lab.yaml`. It prints the
+  certificate's end date; `--tags break-glass` refreshes it. Runbook: `docs/runbooks/break-glass.md`.
+- **Why:** it needs none of Dex, Traefik, GitHub or Bitwarden, only Tailscale. It doesn't need SSH to
+  main either, which the owner wants out of daily use. A restart doesn't change it; a rebuild (new CA)
+  or the yearly renewal does, and both go through `k3s.yml` anyway.
+- **Rejected for now:** encrypting the file (`age`, not installed; where its key lives is undecided);
+  a Bitwarden note (writing it from Ansible needs a Bitwarden token that can write, kept on the Mac);
+  `ssh main sudo k3s kubectl` as the only way (depends on SSH); a Hetzner console password for `ops`.
