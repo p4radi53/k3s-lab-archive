@@ -1,6 +1,3 @@
-# Grafana's client secret for Dex (kubernetes/monitoring/values.yaml: env
-# GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET). Same Bitwarden secret "dex-grafana-oauth-client-secret" as Dex's side
-# (dex-clients.yaml). Orphan: see alertmanager-slack.yaml.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

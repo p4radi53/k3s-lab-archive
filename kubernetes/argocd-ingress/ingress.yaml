@@ -1,9 +1,4 @@
-# Tailnet-only Argo CD UI: https://argocd.int.lab.p4radi53.com (login: GitHub through Dex; the built-in admin
-# account until it is disabled).
-# Argo CD itself is installed by ansible/bootstrap.yml; this Ingress is plain GitOps so it changes without
-# re-running Ansible (docs/decisions/ingress-tls.md). argocd-server runs with server.insecure, so the
-# backend is plain HTTP on port 80; TLS ends at traefik-internal (default wildcard certificate).
-# The UI uses gRPC-web over HTTP/1.1; for the CLI: argocd login argocd.int.lab.p4radi53.com --grpc-web
+# CLI: argocd login argocd.int.lab.p4radi53.com --grpc-web (Traefik talks HTTP/1.1 to the backend)
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

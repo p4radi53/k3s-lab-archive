@@ -1,5 +1,3 @@
-# Placement and limits for Tailscale proxy pods (ts-*). Used by the traefik-internal Service
-# (annotation tailscale.com/proxy-class). Without it the proxy lands anywhere, without limits.
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
 metadata:

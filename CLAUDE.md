@@ -2,14 +2,17 @@
 
 k3s-lab: a two-node k3s cluster on Hetzner Cloud (Terraform → Ansible → Argo CD GitOps), built as a
 one-month hands-on DevOps learning lab. The GitHub repo `p4radi53/k3s-lab` is **public**.
-Start with `docs/README.md` (diagram and map), then the decision log for the part you touch.
+Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisions.md`.
 
 ## Working with the user
 
 - Explain key decisions briefly (why, what was rejected). Work in small steps and verify each one.
 - Keep answers concise. The user sometimes does a step themselves: give the command, then wait.
-- Record a new decision as a dated entry in `docs/decisions/<part>.md` (append-only; a changed
-  decision is a new entry naming what it replaces). Planned work goes in `docs/backlog/`.
+- Docs stay small. Touch `docs/decisions.md` only when its "How to write one" test passes; edit or
+  delete entries in place (Git keeps the history). No status lines, rollout plans, backlogs or
+  incident write-ups in the repo: those go in the PR description.
+  Config files carry no explanatory comments: only a one-line warning where an innocent-looking
+  change breaks something (and `# vX` after pinned SHAs).
 
 ## Hard rules
 
@@ -18,7 +21,7 @@ Start with `docs/README.md` (diagram and map), then the decision log for the par
   command: `HCLOUD_TOKEN="$(grep -E '^HCLOUD_TOKEN=' ~/.env | cut -d= -f2- | tr -d '"')" terraform plan`.
   If the user needs a secret value, copy it with `pbcopy`; never print it. App Secrets come from
   Bitwarden Secrets Manager through External Secrets (`kubernetes/external-secrets/manifests/`);
-  `ansible/bootstrap.yml` makes only what ESO can't start without (see `docs/decisions/secrets.md`).
+  `ansible/bootstrap.yml` makes only what ESO can't start without (see `docs/decisions.md`).
 - **Never commit** tokens, Terraform state, `*.tfvars`, private keys or kubeconfig (see
   `.gitignore`). jj snapshots every non-ignored file: check `jj status` / `jj diff` for secrets
   before every describe and push.
@@ -52,7 +55,8 @@ Start with `docs/README.md` (diagram and map), then the decision log for the par
 | `app/` | Demo FastAPI app (image to `ghcr.io/p4radi53/k3s-lab-demo`) |
 | `.github/workflows/` | `ci.yml` static checks; `app.yml` builds the demo image and bumps its tag |
 | `.github/rulesets/` | `main` ruleset as JSON + `apply.sh` (run by the user after the PR merges) |
-| `docs/` | `decisions/` (why), `runbooks/rebuild.md` (destroy and rebuild), `backlog/` |
+| `README.md` | Diagram, kubectl, break-glass, rebuild |
+| `docs/decisions.md` | Why things are the way they are |
 
 ## How changes reach the cluster
 

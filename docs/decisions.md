@@ -1,0 +1,120 @@
+# Decisions
+
+Only the choices that aren't obvious from the code. How things work is in the code and the tools' docs.
+
+## How to write one
+
+Add an entry only if **all three** are true:
+
+1. There was a real alternative that we considered seriously.
+2. The reason can't be seen in the code or the tool's docs.
+3. Undoing it later would cost something: money, a rebuild, a migration or security.
+
+Not a decision: versions, sizes, file paths, config values, rollout steps or status, incident
+stories, how a PR was split. A trap tied to one setting goes in a one-line comment next to that setting.
+
+```
+- **<What we chose>.** <Why, one sentence>. Not <alternative> (<why not, a few words>).
+```
+
+When a decision changes, edit or delete its entry. Git keeps the history.
+
+## Platform
+
+- **Two Hetzner CX23 in fsn1.** Cheapest x86 that fits €12–18/month. Not Arm CAX (image issues,
+  out of stock). 4 GB per node shapes most other choices.
+- **Admin access only over Tailscale; 22 and 6443 never public.** Needs no inbound port. Not public
+  SSH with fail2ban, nor a bastion.
+- **Firewalls attach by label.** Workers that Terraform never sees are covered from creation.
+- **Node traffic on the private network; no k3s without a 10.0.1.x IP.** Keeps pod traffic off the
+  public NIC. Not a netplan workaround (a node that boots without its private IP is replaced).
+- **k3s with the built-in cloud controller and servicelb off.** One process with SQLite fits 4 GB;
+  Hetzner's CCM replaces both. Not kubeadm or RKE2 (more memory and parts).
+- **Terraform → Ansible → Argo CD.** Each tool owns one layer; Git is the source of truth for the
+  cluster. Not Terraform's Helm/Kubernetes providers, nor Ansible for everything.
+- **CI runs static checks only.** No cluster credentials in GitHub.
+- **jj, one workspace per agent.** jj snapshots the working copy, so two agents in one folder would
+  mix their changes.
+- **`main` only through PRs with green CI; no admin bypass.** Agents use the user's credentials, so
+  a bypass would be theirs too. Only the GitHub Actions app bypasses, for the image tag bump. Not
+  required approvals (you can't approve your own PR), nor bot PRs (PRs opened with `GITHUB_TOKEN`
+  don't trigger the checks).
+- **ansible-lint off in CI for now.** Galaxy outages blocked every PR. Restore it once collections
+  come from Git.
+
+## Bootstrap
+
+- **Ansible installs only what Argo CD can't start without:** the CCM (no pod schedules before it),
+  Argo CD with the `root` app, and the starting Secrets (`hcloud`, `grafana-admin`, the Bitwarden
+  token). Everything else comes from Git.
+- **One Hetzner token for Terraform, the CCM and CSI.** One token to manage. Not a scoped CCM token.
+- **CCM with routes and load balancers off.** Flannel does pod routing; there is no paid load balancer.
+- **Argo CD trimmed (no bundled Dex, notifications, ApplicationSet), app of apps.** Saves memory;
+  adding an app is one file in `kubernetes/argocd/`.
+
+## Ingress and TLS
+
+- **Bundled Traefik on hostPort 80/443 on main.** A Hetzner load balancer costs money. Accepted:
+  ingress is a single point of failure.
+- **A second Traefik for the tailnet, behind one Tailscale LoadBalancer, with one `*.int.lab`
+  wildcard certificate.** One proxy pod for any number of UIs, our own domain, and only the wildcard
+  in CT logs. Not a Tailscale Ingress per app (one pod and one `ts.net` name each), split DNS (needs
+  our own nameserver), or one Traefik with two entrypoints (the public one would serve internal hosts).
+- **Let's Encrypt: HTTP-01 for public names, DNS-01 (Cloudflare token scoped to the zone) for the
+  wildcard.** Tailnet names can't be validated over HTTP. No ACME email.
+- **Cloudflare records set by hand.** There are only two. They change on a rebuild; automate them
+  (Primary IP, external-dns) if that starts to hurt.
+- **No login on Prometheus, Alertmanager or the traefik-internal dashboard.** Accepted while the
+  tailnet holds only the admin's devices.
+- **Demo app: CI builds the image, a bot commits the tag, Argo CD deploys.** CI needs no cluster
+  credentials. Not `latest`, nor `kubectl set image` from CI.
+
+## Observability
+
+- **kube-prometheus-stack, Loki (single binary, 7 days) and Alloy, the heavy parts on the worker.**
+  Not Loki's scalable modes (object storage, more pods), nor Promtail (deprecated).
+- **Grafana is disposable: no PVC, dashboards and datasources from Git.**
+- **Alloy reads logs through the Kubernetes API.** No privileged pod or hostPath.
+- **Our own alerts for Argo CD, cert-manager, node pressure and OOM kills; Loki's ruler sends to
+  the same Alertmanager.** The chart's defaults don't cover these.
+
+## Tailscale
+
+- **The operator only exposes traefik-internal (and anything that needs its own device); proxies use
+  ProxyClass `worker-small`.**
+- **MagicDNS and HTTPS on; names end up in CT logs.** Only the names are public; 100.x addresses
+  don't route on the internet. Never Funnel; no sensitive words in device names.
+
+## Secrets
+
+- **Bitwarden Secrets Manager + External Secrets; Git holds only `ExternalSecret`s.** Nothing
+  secret, even encrypted, in a public repo; rotation happens in one place; a rebuild needs one token.
+  Not Sealed Secrets or SOPS (encrypted blobs in a public repo), Vault (RAM, unseal work), or
+  Infisical (Bitwarden is already in use).
+- **The Bitwarden SDK server from its own chart.** The copy bundled with ESO logs in on every request
+  and gets rate-limited (429).
+- **ESO without webhook or cert-controller.** Two fewer pods; the CRD schemas still validate.
+
+## SSO
+
+- **Standalone Dex with GitHub org teams as groups.** A small stateless pod; users already have
+  GitHub. Not Keycloak or Authentik (a database, hundreds of MiB), nor Argo CD's bundled Dex
+  (the identity provider would move with Argo CD upgrades).
+- **Two teams for everything: `k3s-lab-admin` and `k3s-lab-viewer`.** One place to grant or revoke
+  access. Not per-app teams.
+- **Gate twice: Dex issues tokens only to those teams, and each app denies groups it can't map.** An
+  app with a wrong config still can't let a stranger in.
+- **Pods and the API server call Dex at its tailnet URL.** One issuer URL; kube-proxy routes the
+  LB VIP inside the cluster. Not a CoreDNS rewrite.
+- **kubectl through kubelogin and a structured `AuthenticationConfiguration`.** Per-person identity
+  and rights in Git; the config reloads without a restart. Not `--oidc-*` flags (no CEL, a restart
+  per change), the Tailscale API proxy (tailnet identity, not teams), Pinniped or Teleport.
+- **Tokens: 1h ID tokens, a new login after 24h idle or 7 days.** Removing someone from a team takes
+  effect within an hour.
+- **Argo CD logs in through Dex; its config stays in `ansible/bootstrap.yml`.** Moving Argo CD under
+  its own management means removing its k3s HelmChart, which uninstalls it. Not Argo CD's bundled
+  Dex (a second Dex), nor patching argocd-cm from Git (helm-controller and Argo CD would fight).
+- **Break-glass: the k3s admin-cert kubeconfig in its own file, plus the local Grafana and
+  Argo CD admins.** They need only Tailscale, not Dex, GitHub or Bitwarden.
+- **OAuth secret names: `<issuer>-oauth-client-<part>`** (e.g. `dex-grafana-oauth-client-secret`).
+  The name says where the client is registered.

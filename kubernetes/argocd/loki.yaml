@@ -1,5 +1,3 @@
-# Logs storage: Loki in monolithic mode. Chart from grafana-community (the grafana/loki chart is deprecated),
-# values from this repo.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -10,9 +8,9 @@ spec:
   sources:
     - repoURL: https://grafana-community.github.io/helm-charts
       chart: loki
-      targetRevision: 22.6.0   # Loki 3.7.11
+      targetRevision: 22.6.0
       helm:
-        releaseName: loki   # Service loki:3100, used by Alloy and Grafana
+        releaseName: loki
         valueFiles:
           - $values/kubernetes/loki/values.yaml
     - repoURL: https://github.com/p4radi53/k3s-lab.git

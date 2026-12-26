@@ -1,4 +1,3 @@
-# Metrics + alerting: kube-prometheus-stack. Chart from prometheus-community, values from this repo.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -11,7 +10,7 @@ spec:
       chart: kube-prometheus-stack
       targetRevision: 96.9.4
       helm:
-        releaseName: kps   # short: the chart prefixes every resource name with it
+        releaseName: kps
         valueFiles:
           - $values/kubernetes/monitoring/values.yaml
     - repoURL: https://github.com/p4radi53/k3s-lab.git
@@ -26,4 +25,4 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-      - ServerSideApply=true   # the operator's CRDs are too large for client-side apply
+      - ServerSideApply=true

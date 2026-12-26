@@ -1,5 +1,3 @@
-# Static checks only: no cloud or cluster access, no secrets.
-# Every tool is pinned: actions by commit SHA, downloads by version + SHA256.
 name: ci
 
 on:
@@ -40,11 +38,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      # TODO: re-enable ansible-lint. Disabled 2026-12-26: installing ansible.posix (only for
-      # ansible.posix.authorized_key in harden.yml) needs galaxy.ansible.com, whose 503s blocked
-      # every PR. Fix first: install the collection from GitHub (requirements.yml type: git, pinned
-      # tag) or cache it, then restore the three steps below. Until then nothing lints ansible/.
-      # The job stays because the main ruleset requires a check named "ansible".
+      # TODO: re-enable once ansible.posix installs from Git, not Galaxy (its 503s blocked every PR).
+      # The job stays: the main ruleset requires a check named "ansible".
       # - run: pip install ansible-core==2.22.1 ansible-lint==26.11.1
       # - run: ansible-galaxy collection install -r requirements.yml -p collections
       # - run: ansible-lint # production profile, includes --syntax-check (see .ansible-lint)
@@ -55,7 +50,6 @@ jobs:
     env:
       KUBECONFORM_VERSION: 0.8.0
       KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
-      # CRD schemas (HelmChartConfig etc.) come from the community catalog.
       CRD_SCHEMAS: https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -162,7 +156,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # scan the full history, not just the last commit
+          fetch-depth: 0
       - name: Install gitleaks
         run: |
           curl -sfLo gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"

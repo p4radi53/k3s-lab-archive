@@ -1,14 +1,10 @@
-# Argo CD's client secret for Dex, read by oidc.config in argocd-cm as $argocd-oidc:client-secret
-# (ansible/bootstrap.yml). Same Bitwarden secret "dex-argocd-oauth-client-secret" as Dex's side
-# (dex-clients.yaml). Argo CD only reads Secrets labelled app.kubernetes.io/part-of: argocd; with no
-# target.template, ESO copies this object's labels onto the Secret. Orphan: see alertmanager-slack.yaml.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   name: argocd-oidc
   namespace: argocd
   labels:
-    app.kubernetes.io/part-of: argocd
+    app.kubernetes.io/part-of: argocd   # Argo CD only reads Secrets with this label; ESO copies it
 spec:
   refreshInterval: 1h
   secretStoreRef:

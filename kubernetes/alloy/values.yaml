@@ -1,14 +1,8 @@
-# Grafana Alloy Helm values (applied by Argo CD: kubernetes/argocd/alloy.yaml). Chart: grafana/alloy.
-# DaemonSet: one Alloy per node, each tails the logs of the pods on its own node and pushes them to Loki.
-# Logs are read through the Kubernetes API (loki.source.kubernetes), the approach the Alloy docs show first:
-# no privileged container, no root, no hostPath mount of /var/log. The cost is a bit more kubelet CPU and
-# network than reading files, which is irrelevant at this size.
-
 controller:
-  type: daemonset   # runs on main and worker (neither node is tainted)
+  type: daemonset
 
 alloy:
-  enableReporting: false   # no anonymous usage stats to Grafana Labs
+  enableReporting: false
   resources:
     requests: {cpu: 10m, memory: 64Mi}
     limits: {memory: 192Mi}
@@ -68,7 +62,6 @@ alloy:
       }
 
 # Least privilege: the chart's default role can also read every Secret and ConfigMap in the cluster.
-# Pod discovery + log tailing needs only these. (clusterRules keep the default: read-only nodes + /metrics.)
 rbac:
   rules:
     - apiGroups: [""]
@@ -77,5 +70,5 @@ rbac:
 
 configReloader:
   resources:
-    requests: {cpu: 1m, memory: 16Mi}   # chart default reserves 50Mi
+    requests: {cpu: 1m, memory: 16Mi}
     limits: {memory: 48Mi}

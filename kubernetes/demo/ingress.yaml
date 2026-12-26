@@ -1,5 +1,3 @@
-# https://demo.lab.p4radi53.com (DNS: *.lab A → main, Cloudflare "DNS only").
-# cert-manager sees the annotation, creates a Certificate and stores it in the demo-tls Secret.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

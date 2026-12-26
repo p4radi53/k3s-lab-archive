@@ -1,8 +1,3 @@
-# One wildcard certificate for all internal UIs (DNS-01 through Cloudflare: the names are only
-# reachable on the tailnet, so HTTP-01 can't work). Only "*.int.lab.p4radi53.com" lands in the CT
-# logs, not the individual app names. Used as Traefik's default certificate (TLSStore in values.yaml).
-#
-# Tested on letsencrypt-dns-staging first (CLAUDE.md: test new hosts on staging), now on prod.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:

@@ -1,7 +1,3 @@
-# Dex: the OIDC issuer for internal UIs (https://dex.int.lab.p4radi53.com, tailnet only), with GitHub
-# (org p4radi53-lab, its teams as groups) as the upstream. Chart from dexidp, values from this repo.
-# Its Secrets come from Bitwarden (kubernetes/external-secrets/manifests/dex-*.yaml).
-# See docs/decisions/sso.md.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -12,7 +8,7 @@ spec:
   sources:
     - repoURL: https://charts.dexidp.io
       chart: dex
-      targetRevision: 0.26.0   # Dex v2.46.0
+      targetRevision: 0.26.0
       helm:
         releaseName: dex
         valueFiles:

@@ -1,7 +1,3 @@
-# Dex's GitHub OAuth app (kubernetes/dex/values.yaml: env GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET).
-# Bitwarden secrets "github-oauth-client-id" and "github-oauth-client-secret". The app's callback URL
-# is https://dex.int.lab.p4radi53.com/callback. Orphan: see alertmanager-slack.yaml.
-# The namespace "dex" comes from the dex Argo CD app; until it exists this sync retries.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

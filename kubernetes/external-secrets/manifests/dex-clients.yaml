@@ -1,7 +1,3 @@
-# Secrets of Dex's static clients, one key per client (kubernetes/dex/values.yaml: secretEnv).
-# Bitwarden secrets "dex-<client>-oauth-client-secret": random strings we generate (openssl rand -hex 32).
-# Each app gets its own copy of its value (e.g. grafana-oauth.yaml), so the same Bitwarden secret
-# feeds both ends. Orphan: see alertmanager-slack.yaml.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

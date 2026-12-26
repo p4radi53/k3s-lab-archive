@@ -1,9 +1,3 @@
-# Overrides for the Traefik chart bundled with k3s: hostPort 80/443 on main, no LoadBalancer,
-# HTTP -> HTTPS redirect (except ACME HTTP-01 challenges). Pinned to IngressClass "traefik" and to
-# TLSStore/TLSOption "default" in kube-system, so it never serves traefik-internal's Ingresses or
-# picks up its default certificate (kubernetes/traefik-internal/values.yaml explains why).
-#
-# Applied by Argo CD (kubernetes/argocd/traefik-config.yaml).
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
 metadata:
@@ -17,7 +11,7 @@ spec:
       kubernetesIngress:
         ingressClass: traefik  # both Traefiks share one controller name; without this it serves every class
       kubernetesCRD:
-        defaultTLSResourcesNamespace: kube-system
+        defaultTLSResourcesNamespace: kube-system  # TLSStores aren't filtered by class
     ports:
       web:
         hostPort: 80
@@ -27,7 +21,7 @@ spec:
             entryPoint:
               to: websecure
               scheme: https
-              permanent: true  # 301
+              permanent: true
       websecure:
         hostPort: 443
     service:

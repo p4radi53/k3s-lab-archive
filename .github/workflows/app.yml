@@ -1,5 +1,3 @@
-# Demo app delivery: build app/ → push ghcr.io → bump the tag in kubernetes/demo/ → Argo CD deploys.
-# Pull requests only build (no push, no bump). Uses the built-in GITHUB_TOKEN, no stored secrets.
 name: app
 
 on:
@@ -24,8 +22,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     permissions:
-      contents: write   # commit the new image tag
-      packages: write   # push to ghcr.io
+      contents: write
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -45,7 +43,7 @@ jobs:
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: app
-          platforms: linux/amd64   # CX23 nodes are x86
+          platforms: linux/amd64
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
           build-args: APP_VERSION=${{ steps.tag.outputs.tag }}

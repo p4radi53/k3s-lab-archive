@@ -1,4 +1,3 @@
-# cert-manager: issues and renews TLS certificates (Let's Encrypt). Chart from Jetstack, values from this repo.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -26,4 +25,4 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-      - ServerSideApply=true   # the CRDs are too large for client-side apply's annotation
+      - ServerSideApply=true

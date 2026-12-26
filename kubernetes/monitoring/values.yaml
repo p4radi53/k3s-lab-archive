@@ -1,18 +1,9 @@
-# kube-prometheus-stack Helm values (applied by Argo CD: kubernetes/argocd/monitoring.yaml).
-# Prometheus + Alertmanager + Grafana + node-exporter + kube-state-metrics, sized for 4 GB nodes.
-# Heavy parts run on the worker (main already carries k3s server, Traefik, Argo CD).
-
-# k3s runs scheduler, controller-manager and kube-proxy inside one process and uses SQLite,
-# not etcd: these scrape targets don't exist, so their monitors and alerts would only fire "down".
 kubeControllerManager: {enabled: false}
 kubeScheduler: {enabled: false}
 kubeProxy: {enabled: false}
 kubeEtcd: {enabled: false}
 
 prometheus:
-  # Tailnet-only UI: https://prometheus.int.lab.p4radi53.com, served by traefik-internal like Grafana
-  # (TLS from its default wildcard certificate). Prometheus has no login: anyone on the tailnet can
-  # query it (accepted for now; SSO in front is in docs/backlog/internal-ingress.md).
   ingress:
     enabled: true
     ingressClassName: traefik-internal
@@ -20,9 +11,9 @@ prometheus:
     paths: [/]
     pathType: Prefix
   prometheusSpec:
-    externalUrl: https://prometheus.int.lab.p4radi53.com   # "source" links on alerts point here
+    externalUrl: https://prometheus.int.lab.p4radi53.com
     retention: 7d
-    retentionSize: 8GB          # stays below the 10 GB volume
+    retentionSize: 8GB
     nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
     resources:
       requests: {cpu: 100m, memory: 400Mi}
@@ -32,15 +23,12 @@ prometheus:
         spec:
           storageClassName: hcloud-volumes
           accessModes: [ReadWriteOnce]
-          resources: {requests: {storage: 10Gi}}   # Hetzner minimum
-    # Pick up ServiceMonitors/rules from every app, not only ones labelled for this Helm release.
+          resources: {requests: {storage: 10Gi}}
     serviceMonitorSelectorNilUsesHelmValues: false
     podMonitorSelectorNilUsesHelmValues: false
     ruleSelectorNilUsesHelmValues: false
     probeSelectorNilUsesHelmValues: false
     scrapeConfigSelectorNilUsesHelmValues: false
-  # Argo CD is installed by bootstrap.yml (no metrics Services). Scrape the application controller
-  # pod directly: its "metrics" port (8082) is already open to all namespaces by its NetworkPolicy.
   additionalPodMonitors:
     argocd-application-controller:
       namespaceSelector: {matchNames: [argocd]}
@@ -49,8 +37,6 @@ prometheus:
       podMetricsEndpoints:
         - port: metrics
 
-# Own alerts, on top of the chart's defaults. Each needs severity (warning|critical) and
-# summary + description: the Slack template prints them.
 additionalPrometheusRulesMap:
   lab-alerts:
     groups:
@@ -58,7 +44,7 @@ additionalPrometheusRulesMap:
         rules:
           - alert: ArgoCDAppOutOfSync
             expr: argocd_app_info{sync_status="OutOfSync"} == 1
-            for: 15m   # a normal sync is OutOfSync for seconds
+            for: 15m
             labels: {severity: warning}
             annotations:
               summary: Argo CD app {{ $labels.name }} is OutOfSync
@@ -72,7 +58,6 @@ additionalPrometheusRulesMap:
               description: Resources of {{ $labels.name }} have been {{ $labels.health_status }} for 15m. Look at the unhealthy resources in the Argo CD app tree.
       - name: cert-manager
         rules:
-          # Let's Encrypt certs renew 30 days before expiry, so < 21 days means renewal has failed for over a week.
           - alert: CertificateExpiringSoon
             expr: certmanager_certificate_expiration_timestamp_seconds - time() < 21 * 86400
             for: 1h
@@ -89,14 +74,13 @@ additionalPrometheusRulesMap:
               description: Renewal has failed for over three weeks; the site breaks at expiry. Check `kubectl describe certificate` and its CertificateRequest/Order.
           - alert: CertificateNotReady
             expr: certmanager_certificate_ready_status{condition!="True"} == 1
-            for: 30m   # first issuance (ACME HTTP-01) takes a few minutes
+            for: 30m
             labels: {severity: warning}
             annotations:
               summary: Certificate {{ $labels.namespace }}/{{ $labels.name }} is not Ready
               description: Issuance or renewal has been failing for 30m (condition {{ $labels.condition }}). Check `kubectl describe certificate` and its CertificateRequest/Order.
       - name: nodes-pods
         rules:
-          # The default KubeNodePressure is severity=info, which goes to the null receiver. The kubelet evicts pods under pressure.
           - alert: NodeUnderPressure
             expr: kube_node_status_condition{job="kube-state-metrics",condition=~"MemoryPressure|DiskPressure|PIDPressure",status="true"} == 1
             for: 5m
@@ -104,7 +88,6 @@ additionalPrometheusRulesMap:
             annotations:
               summary: Node {{ $labels.node }} has {{ $labels.condition }}
               description: The kubelet reports {{ $labels.condition }} and may evict pods. Check node memory/disk in Grafana and `kubectl describe node {{ $labels.node }}`.
-          # No default alert for OOM kills: KubePodCrashLooping only fires once restarts back off.
           - alert: ContainerOOMKilled
             expr: |
               increase(kube_pod_container_status_restarts_total{job="kube-state-metrics"}[15m]) > 0
@@ -116,7 +99,6 @@ additionalPrometheusRulesMap:
               description: It hit its memory limit and was restarted in the last 15m. Raise the limit or find the leak.
       - name: external-secrets
         rules:
-          # A failed sync keeps the last good Secret, so nothing breaks at once: rotations and rebuilds do.
           - alert: ExternalSecretNotSynced
             expr: externalsecret_status_condition{condition="Ready",status="False"} == 1
             for: 30m
@@ -133,8 +115,6 @@ additionalPrometheusRulesMap:
               description: No ExternalSecret can sync. Check `kubectl describe clustersecretstore {{ $labels.name }}`, the bitwarden-sdk-server pod and its TLS Secret, and the token in external-secrets/bitwarden-access-token.
 
 alertmanager:
-  # Tailnet-only UI: https://alertmanager.int.lab.p4radi53.com (same as Prometheus above: traefik-internal,
-  # wildcard certificate, no login of its own, so anyone on the tailnet can silence alerts).
   ingress:
     enabled: true
     ingressClassName: traefik-internal
@@ -142,33 +122,27 @@ alertmanager:
     paths: [/]
     pathType: Prefix
   alertmanagerSpec:
-    externalUrl: https://alertmanager.int.lab.p4radi53.com   # links in notifications point here
+    externalUrl: https://alertmanager.int.lab.p4radi53.com
     nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
     resources:
       requests: {cpu: 10m, memory: 32Mi}
       limits: {memory: 64Mi}
-    # Slack incoming-webhook URL, from Bitwarden through External Secrets
-    # (kubernetes/external-secrets/manifests/alertmanager-slack.yaml).
-    # Mounted at /etc/alertmanager/secrets/alertmanager-slack/. The pod won't start without it.
     secrets: [alertmanager-slack]
-  # Helm merges this into the chart's default config: global and inhibit_rules stay as they are,
-  # route keys are overridden, the receivers list is replaced.
   config:
     route:
       receiver: slack
       routes:
-        - receiver: "null"   # always firing on purpose (pipeline heartbeat); a dead man's switch later
+        - receiver: "null"
           matchers: [alertname = "Watchdog"]
-        - receiver: "null"   # info alerts are context for other alerts, not worth a message
+        - receiver: "null"
           matchers: [severity = "info"]
     receivers:
       - name: "null"
       - name: slack
         slack_configs:
           - api_url_file: /etc/alertmanager/secrets/alertmanager-slack/webhook-url
-            channel: "#alerts"   # an incoming webhook always posts to its own channel; kept for clarity
-            send_resolved: true  # also post when an alert clears
-            # The default Slack text is empty, so the message would show only a title.
+            channel: "#alerts"
+            send_resolved: true
             title: '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}'
             text: |-
               {{ range .Alerts }}*{{ .Labels.severity }}* {{ with .Labels.namespace }}`{{ . }}` {{ end }}{{ .Annotations.summary }}
@@ -179,15 +153,11 @@ grafana:
   nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
   resources:
     requests: {cpu: 20m, memory: 256Mi}
-    limits: {memory: 512Mi}   # ~250 MiB right after start; 256 Mi was too tight
-  # Password lives in a Secret created once by ansible/bootstrap.yml (never in Git);
-  # a chart-generated random password would change on every Argo CD render.
+    limits: {memory: 512Mi}
   admin:
     existingSecret: grafana-admin
     userKey: admin-user
     passwordKey: admin-password
-  # No persistence: dashboards and datasources come from Git (ConfigMaps picked up by the sidecar).
-  # Logs (kubernetes/loki): Grafana queries Loki's Service directly, no gateway.
   additionalDataSources:
     - name: Loki
       uid: loki
@@ -195,28 +165,18 @@ grafana:
       access: proxy
       url: http://loki.monitoring.svc.cluster.local:3100
       editable: false
-  # Tailnet-only access: https://grafana.int.lab.p4radi53.com (no port-forward, nothing public).
-  # Served by traefik-internal (kubernetes/traefik-internal), whose Service has a tailnet IP only; the
-  # Cloudflare record *.int.lab points at that IP. TLS comes from traefik-internal's default (wildcard)
-  # certificate, so no tls section here.
   ingress:
     enabled: true
     ingressClassName: traefik-internal
     hosts: [grafana.int.lab.p4radi53.com]
     path: /
     pathType: Prefix
-  # SSO through Dex (kubernetes/dex, docs/decisions/sso.md). The admin user above stays as break-glass
-  # (login form kept). Grafana's backend calls Dex at the same URL as the browser: the *.int.lab record
-  # points at traefik-internal's Tailscale LoadBalancer IP, which kube-proxy routes inside the cluster.
-  # Client secret from Bitwarden "dex-grafana-oauth-client-secret" (external-secrets/manifests/grafana-oauth.yaml).
-  # optional: without the Secret Grafana still starts (break-glass login works, SSO fails). Env is read
-  # at start, so restart Grafana once the Secret exists or after rotating it.
   envValueFrom:
     GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
       secretKeyRef: {name: grafana-oauth, key: client-secret, optional: true}
   grafana.ini:
     server:
-      root_url: https://grafana.int.lab.p4radi53.com   # builds the redirect URI Dex has registered
+      root_url: https://grafana.int.lab.p4radi53.com
     auth.generic_oauth:
       enabled: true
       name: GitHub (Dex)
@@ -227,25 +187,22 @@ grafana:
       api_url: https://dex.int.lab.p4radi53.com/userinfo
       use_pkce: true
       use_refresh_token: true
-      login_attribute_path: preferred_username   # GitHub login
+      login_attribute_path: preferred_username
       email_attribute_path: email
       name_attribute_path: name
-      # Teams → roles; anything else maps to '' and role_attribute_strict denies the login
-      # (no default role). Dex already lets in only these two teams; this is the app-side gate.
       role_attribute_path: >-
         contains(groups[*], 'p4radi53-lab:k3s-lab-admin') && 'Admin' ||
         contains(groups[*], 'p4radi53-lab:k3s-lab-viewer') && 'Viewer' || ''
       role_attribute_strict: true
-      allow_assign_grafana_admin: false   # server admin stays with the break-glass user
-      allow_sign_up: true                 # first login creates the user
+      allow_assign_grafana_admin: false
+      allow_sign_up: true
 
 prometheusOperator:
   nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
   resources:
     requests: {cpu: 10m, memory: 48Mi}
     limits: {memory: 128Mi}
-  # Webhook TLS from cert-manager (Issuer + Certificate, caBundle injected by cainjector) instead of
-  # the chart's Helm-hook Jobs: Argo CD kept re-creating those hooks and refreshed the app every ~2s.
+  # Not the Helm-hook Jobs: Argo CD re-creates them on every sync (refresh loop, ~1 CPU).
   admissionWebhooks:
     certManager: {enabled: true}
 
@@ -255,7 +212,7 @@ kube-state-metrics:
     requests: {cpu: 10m, memory: 32Mi}
     limits: {memory: 96Mi}
 
-prometheus-node-exporter:   # DaemonSet: one per node, so no nodeSelector
+prometheus-node-exporter:
   resources:
     requests: {cpu: 10m, memory: 24Mi}
     limits: {memory: 64Mi}

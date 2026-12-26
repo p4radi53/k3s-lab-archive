@@ -1,13 +1,9 @@
-# Loki Helm values (applied by Argo CD: kubernetes/argocd/loki.yaml). Chart: grafana-community/loki.
-# Monolithic mode: one pod runs every Loki component, chunks + index on a local volume.
-# Enough for a lab (well under 100 GB/day); scaling out would need object storage.
-
 deploymentMode: Monolithic
 
 loki:
-  auth_enabled: false           # single tenant ("fake"); no X-Scope-OrgID header needed
+  auth_enabled: false
   commonConfig:
-    replication_factor: 1       # one replica, nothing to replicate to
+    replication_factor: 1
   storage:
     type: filesystem
   schemaConfig:
@@ -18,17 +14,14 @@ loki:
         schema: v13
         index:
           prefix: index_
-          period: 24h           # tsdb requires 24h tables
-  # Retention is enforced by the compactor (runs inside the single binary).
+          period: 24h
   compactor:
     retention_enabled: true
     delete_request_store: filesystem
   limits_config:
-    retention_period: 168h      # 7 days, like Prometheus
+    retention_period: 168h
   ui:
     enabled: false
-  # The ruler runs inside the single binary. It reads rule files from <directory>/<tenant>/ (tenant "fake"
-  # without auth) and sends alerts to the kube-prometheus-stack Alertmanager (Slack routing lives there).
   rulerConfig:
     storage:
       type: local
@@ -38,7 +31,7 @@ loki:
 
 singleBinary:
   replicas: 1
-  sidecar: false                # no rules sidecar: rules come from the ConfigMap below
+  sidecar: false
   # ruler.directories only renders its ConfigMaps in Distributed mode, so mount our own.
   extraVolumes:
     - name: loki-rules
@@ -54,9 +47,8 @@ singleBinary:
   persistence:
     enabled: true
     storageClass: hcloud-volumes
-    size: 10Gi                  # Hetzner minimum
+    size: 10Gi
 
-# Simple-scalable / distributed components: unused in Monolithic mode.
 backend: {replicas: 0}
 read: {replicas: 0}
 write: {replicas: 0}
@@ -71,22 +63,18 @@ bloomPlanner: {replicas: 0}
 bloomBuilder: {replicas: 0}
 bloomGateway: {replicas: 0}
 
-# Extras a lab doesn't need.
-gateway: {enabled: false}       # Grafana and Alloy talk to loki:3100 directly
+gateway: {enabled: false}
 chunksCache: {enabled: false}   # memcached; the default reserves several GB of memory
 resultsCache: {enabled: false}
-memcached: {enabled: false}     # the built-in memcached both caches would use
-lokiCanary: {enabled: false}    # synthetic log writer/checker
-test: {enabled: false}          # helm test pod (needs the canary)
+memcached: {enabled: false}
+lokiCanary: {enabled: false}
+test: {enabled: false}
 
 monitoring:
   serviceMonitor:
-    enabled: true               # only a scrape config for Prometheus, no extra pods
+    enabled: true
 
-# LogQL alert rules for the ruler (mounted above). Edits reach the pod without a restart: the kubelet
-# refreshes the ConfigMap volume and the ruler re-reads it every minute.
 # The chart passes extraObjects through tpl, so annotations must not contain "{{": no $labels here.
-# The Slack message already shows the namespace label.
 extraObjects:
   - apiVersion: v1
     kind: ConfigMap
@@ -108,7 +96,6 @@ extraObjects:
                 annotations:
                   summary: Over 100 error/fatal/panic log lines per 5 minutes
                   description: 'Normal is at most ~12 per 5m (Dec 2026). Find the noisy pod in Grafana Explore: sum by (pod) (count_over_time({namespace="<ns>"} |~ "(?i)error" [5m]))'
-              # Go runtime crash output. One panic is enough to alert; repeats also trigger KubePodCrashLooping.
               - alert: LogPanic
                 expr: |
                   sum by (namespace, pod, container) (

@@ -1,4 +1,3 @@
-# Demo FastAPI app (app/ → ghcr.io/p4radi53/k3s-lab-demo → kubernetes/demo/).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

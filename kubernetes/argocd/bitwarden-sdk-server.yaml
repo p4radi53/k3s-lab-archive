@@ -1,8 +1,3 @@
-# Bitwarden SDK server: a small HTTPS wrapper around Bitwarden's Rust SDK that the External Secrets
-# Operator calls to read Bitwarden Secrets Manager. Separate from the ESO chart's built-in copy,
-# which is pinned to an older version (see kubernetes/external-secrets/values.yaml).
-# Its TLS certificate comes from cert-manager (kubernetes/external-secrets/manifests/bitwarden-tls.yaml);
-# the pod waits for that Secret.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -13,7 +8,7 @@ spec:
   sources:
     - repoURL: oci://ghcr.io/external-secrets/charts/bitwarden-sdk-server
       targetRevision: v0.8.1
-      path: .   # an OCI Helm chart always uses "."
+      path: .
       helm:
         releaseName: bitwarden-sdk-server
         valueFiles:

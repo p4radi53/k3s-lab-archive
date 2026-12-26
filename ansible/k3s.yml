@@ -1,9 +1,3 @@
-# Step 4c: install k3s. Server on main, agents on workers. Node traffic on the private network.
-#
-#   ansible-playbook k3s.yml
-#
-# Built-in cloud controller is off (Hetzner's CCM replaces it in step 5). Until then nodes keep
-# the "uninitialized" taint, so regular pods (coredns, traefik, metrics-server) stay Pending.
 - name: K3s server
   hosts: k3s_main
   become: true
@@ -23,10 +17,7 @@
         state: directory
         mode: "0755"
 
-    # kubectl through Dex (docs/decisions/sso.md). Must exist before k3s starts with the flag below.
-    # The API server reloads this file when it changes: editing it needs no restart.
-    # It reaches the issuer from the host: kube-proxy routes the traefik-internal LB IP in OUTPUT too.
-    # If Dex is down the API server still starts; only OIDC logins fail (break-glass: admin cert).
+    # Must exist before k3s starts with the flag below.
     - name: API server authentication config (OIDC through Dex)
       ansible.builtin.copy:
         dest: "{{ k3s_auth_config }}"
@@ -37,18 +28,16 @@
           jwt:
             - issuer:
                 url: {{ dex_issuer }}
-                audiences: [kubelogin]          # Dex static client (kubernetes/dex/values.yaml)
+                audiences: [kubelogin]
               claimValidationRules:
-                # Dex already only issues tokens to these teams; check again here.
-                # Claim values are typed "any": dyn() is needed before exists(), or the API server
-                # refuses to start (a bad edit while it runs is only rejected on reload).
+                # dyn() is required (claims are typed "any"): a rule that doesn't compile stops the API server.
                 - expression: >-
                     has(claims.groups) && dyn(claims.groups).exists(g, g in
                     ["p4radi53-lab:k3s-lab-admin", "p4radi53-lab:k3s-lab-viewer"])
                   message: not in an allowed GitHub team
               claimMappings:
-                username: {claim: email, prefix: "oidc:"}   # email_verified is checked automatically
-                groups: {claim: groups, prefix: "oidc:"}    # RBAC: kubernetes/rbac/
+                username: {claim: email, prefix: "oidc:"}
+                groups: {claim: groups, prefix: "oidc:"}
                 uid: {claim: sub}
               userValidationRules:
                 - expression: "!user.username.startsWith('system:')"
@@ -65,10 +54,10 @@
           advertise-address: {{ private_ip }}
           flannel-iface: enp7s0
           tls-san:
-            - {{ inventory_hostname }}        # kubectl over Tailscale (MagicDNS name)
-          disable-cloud-controller: true    # Hetzner CCM instead (step 5)
+            - {{ inventory_hostname }}
+          disable-cloud-controller: true
           disable:
-            - servicelb                     # needs the built-in CCM anyway; Traefik uses hostPort
+            - servicelb
           kubelet-arg:
             - cloud-provider=external
           kube-apiserver-arg:
@@ -90,7 +79,6 @@
       args:
         creates: /usr/local/bin/k3s
 
-    # A changed config.yaml only takes effect on restart (a few seconds without API; pods keep running).
     - name: Apply a changed k3s config now
       ansible.builtin.meta: flush_handlers
 
@@ -116,9 +104,6 @@
       no_log: true
       tags: [break-glass]
 
-    # Break-glass only (docs/runbooks/break-glass.md): system:masters, ~1 year, no RBAC can revoke it,
-    # and it doesn't need Dex or GitHub. Not for daily use. Refresh after a rebuild or before it expires:
-    #   ansible-playbook k3s.yml --tags break-glass
     - name: Save break-glass admin kubeconfig on this Mac (~/.kube/k3s-lab-break-glass.yaml)
       ansible.builtin.copy:
         dest: "~/.kube/k3s-lab-break-glass.yaml"
@@ -144,8 +129,6 @@
         msg: "Break-glass admin cert {{ admin_cert_end.stdout }} (refresh before then: --tags break-glass)"
       tags: [break-glass]
 
-    # Daily kubectl: no credential in the file, kubelogin logs in through Dex (needs kubectl-oidc_login
-    # on PATH, see docs/runbooks/break-glass.md). Tokens are cached in the macOS keychain.
     - name: Save daily kubeconfig on this Mac (~/.kube/k3s-lab.yaml, login through Dex)
       ansible.builtin.copy:
         dest: "~/.kube/k3s-lab.yaml"
@@ -208,7 +191,7 @@
       no_log: true
 
     # The agent only reports "started" to systemd once the uninitialized taint is gone,
-    # i.e. after Hetzner's CCM runs (step 5). So install without starting, then start
+    # i.e. after Hetzner's CCM runs. So install without starting, then start
     # without waiting; otherwise the install script blocks forever.
     - name: Download k3s install script (pinned to the k3s release)
       ansible.builtin.get_url:

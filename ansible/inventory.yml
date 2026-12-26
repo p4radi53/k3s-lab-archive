@@ -1,8 +1,6 @@
 # Static inventory for the fixed nodes. Must match terraform/servers.tf.
-# Main is reached over Tailscale (MagicDNS name); workers only through main (ProxyJump).
 all:
   vars:
-    # After harden.yml, root login is off. Bootstrap a fresh node with: -e ansible_user=root
     ansible_user: ops
   children:
     k3s_main:

@@ -1,36 +1,10 @@
-# Step 5a: bootstrap what the cluster cannot run without. Everything else lives in kubernetes/.
-# App secrets come from Bitwarden Secrets Manager through External Secrets (docs/decisions/secrets.md);
-# this playbook makes only the Secrets that must exist before ESO can run, or never leave the cluster.
-#
-#   HCLOUD_TOKEN="$(grep -E '^HCLOUD_TOKEN=' ~/.env | cut -d= -f2- | tr -d '"')" \
-#   BWS_ACCESS_TOKEN="$(grep -E '^BWS_ACCESS_TOKEN=' ~/.env | cut -d= -f2- | tr -d '"')" \
-#     ansible-playbook bootstrap.yml
-#
-# Only the Bitwarden machine account token (e.g. after rotating it):
-#   BWS_ACCESS_TOKEN="$(grep -E '^BWS_ACCESS_TOKEN=' ~/.env | cut -d= -f2- | tr -d '"')" \
-#     ansible-playbook bootstrap.yml --tags bitwarden
-#
-# - Secret "kube-system/hcloud" (token + network), created only when missing: the CCM needs it before
-#   any pod (ESO included) can schedule. After that ESO keeps it in sync with Bitwarden
-#   ("hcloud-token"), so a rerun with an old ~/.env doesn't undo a rotation. Also used by the CSI driver.
-# - Secret "external-secrets/bitwarden-access-token": the Bitwarden Secrets Manager machine account
-#   token (read-only, project k3s-lab), re-applied on every run so a rotated token is picked up.
-# - Secret "monitoring/grafana-admin": random Grafana password, created once (kubernetes/monitoring).
-# - Namespaces monitoring, tailscale and cert-manager, so the ExternalSecrets that target them
-#   (kubernetes/external-secrets/manifests) don't wait for those apps on a rebuild.
-# Values are piped to kubectl on stdin: not in argv, not on disk, no_log.
-# - Hetzner CCM via k3s's helm-controller: sets node IPs/labels, removes the "uninitialized"
-#   taint. Until it runs no ordinary pod (Argo CD included) can schedule, hence bootstrap.
-#   Routes off (flannel VXLAN does pod networking), load balancers off (no paid LB).
-# - Argo CD (trimmed: no Dex, notifications or ApplicationSet) plus one root Application
-#   that syncs kubernetes/argocd/ from GitHub ("app of apps"). From here on, Git drives.
 - name: Cluster bootstrap
   hosts: k3s_main
   become: true
   vars:
     hcloud_network: k3s-lab
     ccm_chart_version: 1.39.3
-    argocd_chart_version: 10.20.13   # Argo CD v3.6.7
+    argocd_chart_version: 10.20.13
     git_repo: https://github.com/p4radi53/k3s-lab.git
     manifests_dir: /var/lib/rancher/k3s/server/manifests
   tasks:
@@ -58,7 +32,6 @@
       failed_when: eso_ns.rc != 0 and 'AlreadyExists' not in eso_ns.stderr
       tags: [bitwarden]
 
-    # Re-applied on every run so a rotated token is picked up; ESO uses it on its next Bitwarden call.
     - name: Secret external-secrets/bitwarden-access-token
       ansible.builtin.command:
         cmd: k3s kubectl apply -f -
@@ -82,7 +55,6 @@
       changed_when: false
       failed_when: false
 
-    # Only on a fresh cluster: afterwards ESO owns the value (Bitwarden "hcloud-token").
     - name: Secret kube-system/hcloud
       ansible.builtin.command:
         cmd: k3s kubectl apply -f -
@@ -112,8 +84,6 @@
       changed_when: false
       failed_when: false
 
-    # Random password generated once, then kept: re-running bootstrap never rotates it.
-    # Read it with: kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d
     - name: Secret monitoring/grafana-admin
       ansible.builtin.command:
         cmd: k3s kubectl apply -f -
@@ -131,16 +101,12 @@
       changed_when: true
       no_log: true
 
-    # Target of the ExternalSecret "operator-oauth". Argo CD's tailscale-operator app
-    # (CreateNamespace=true) adopts it.
     - name: Namespace tailscale
       ansible.builtin.command: k3s kubectl create namespace tailscale
       register: tailscale_ns
       changed_when: tailscale_ns.rc == 0
       failed_when: tailscale_ns.rc != 0 and 'AlreadyExists' not in tailscale_ns.stderr
 
-    # cert-manager's own namespace: ClusterIssuers read their Secrets (the ExternalSecret
-    # "cloudflare-api-token") from there. Argo CD's cert-manager app (CreateNamespace=true) adopts it.
     - name: Namespace cert-manager
       ansible.builtin.command: k3s kubectl create namespace cert-manager
       register: cert_manager_ns
@@ -192,22 +158,18 @@
             targetNamespace: argocd
             createNamespace: true
             valuesContent: |-
-              fullnameOverride: argocd   # argocd-server etc., not argo-cd-argocd-server
+              fullnameOverride: argocd
               global:
-                domain: argocd.int.lab.p4radi53.com   # argocd-cm url: builds the SSO redirect URI
+                domain: argocd.int.lab.p4radi53.com
               dex:
-                enabled: false         # SSO goes to the cluster's own Dex (kubernetes/dex/), not a bundled one
+                enabled: false
               notifications:
-                enabled: false         # alerts come from Prometheus in phase 3
+                enabled: false
               applicationSet:
-                replicas: 0            # app of apps instead of generated apps
+                replicas: 0
               configs:
                 params:
-                  server.insecure: true  # TLS ends at traefik-internal (kubernetes/argocd-ingress/)
-                # Login through Dex (docs/decisions/sso.md). The server calls Dex at the same URL as the
-                # browser (the *.int.lab record is traefik-internal's Tailscale IP, routed in-cluster).
-                # Client secret: Secret argocd-oidc from Bitwarden (external-secrets/manifests/argocd-oidc.yaml).
-                # The local admin stays until SSO is tested; then admin.enabled: false (backlog/sso.md).
+                  server.insecure: true
                 cm:
                   oidc.config: |
                     name: GitHub (Dex)
@@ -216,14 +178,13 @@
                     clientSecret: $argocd-oidc:client-secret
                     requestedScopes: [openid, profile, email, groups]
                     enablePKCEAuthentication: true
-                # Teams → roles. No default role: anyone else who gets a Dex token sees nothing.
                 rbac:
                   policy.default: ""
                   scopes: "[groups]"
                   policy.csv: |
                     g, p4radi53-lab:k3s-lab-admin, role:admin
                     g, p4radi53-lab:k3s-lab-viewer, role:readonly
-      tags: [argocd]   # config changes: ansible-playbook bootstrap.yml --tags argocd
+      tags: [argocd]
 
     - name: Wait for the Argo CD Application CRD
       ansible.builtin.command: k3s kubectl wait --for condition=established --timeout=10s crd/applications.argoproj.io

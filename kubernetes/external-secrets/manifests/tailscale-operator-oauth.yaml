@@ -1,6 +1,3 @@
-# The Tailscale operator's OAuth client (kubernetes/tailscale-operator/values.yaml: the chart mounts
-# the Secret "operator-oauth", keys client_id and client_secret). Bitwarden secrets
-# "ts-oauth-client-id" and "ts-oauth-client-secret". Orphan: see alertmanager-slack.yaml.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
