@@ -1,0 +1,36 @@
+# ansible/inventory.yml reads k3s_version from the first Plan's spec.version: keep it first.
+# Bump version and both image tags together (tag = version with "+" as "-", plus its digest).
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: k3s-server
+  namespace: system-upgrade
+spec:
+  version: v1.37.4+k3s1
+  concurrency: 1
+  cordon: true
+  nodeSelector:
+    matchExpressions:
+      - {key: node-role.kubernetes.io/control-plane, operator: In, values: ["true"]}
+  serviceAccountName: system-upgrade
+  upgrade:
+    image: rancher/k3s-upgrade:v1.37.4-k3s1@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0
+---
+apiVersion: upgrade.cattle.io/v1
+kind: Plan
+metadata:
+  name: k3s-agent
+  namespace: system-upgrade
+spec:
+  version: v1.37.4+k3s1
+  concurrency: 1
+  cordon: true
+  nodeSelector:
+    matchExpressions:
+      - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+  serviceAccountName: system-upgrade
+  prepare:
+    image: rancher/k3s-upgrade:v1.37.4-k3s1@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0
+    args: [prepare, k3s-server]
+  upgrade:
+    image: rancher/k3s-upgrade:v1.37.4-k3s1@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0

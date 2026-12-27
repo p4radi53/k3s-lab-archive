@@ -32,6 +32,17 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   Hetzner's CCM replaces both. Not kubeadm or RKE2 (more memory and parts).
 - **Terraform → Ansible → Argo CD.** Each tool owns one layer; Git is the source of truth for the
   cluster. Not Terraform's Helm/Kubernetes providers, nor Ansible for everything.
+- **The system-upgrade Plans own the k3s version; Ansible reads it from them.** One place to bump,
+  and a rebuild installs the version the cluster runs. Ansible only installs (`creates:`). Not
+  Ansible upgrading k3s (a hand-run playbook per bump), nor two copies kept in sync by hand.
+- **kured reboots after unattended-upgrades, 03:00–05:00 Berlin, one node at a time, not while
+  alerts fire.** Accepted: rebooting main takes the API and public Traefik down for a few minutes.
+  Not unattended-upgrades' own reboots (no lock, both nodes at once), nor reboots by hand (forgotten).
+- **k3s upgrades and kured reboots cordon but don't drain.** Pinned pods can't move off the worker,
+  the rest would pile onto main (~76% RAM); a k3s restart keeps containers running and shutdown
+  sends them SIGTERM. Not a full drain, nor PDBs (single replicas).
+- **kured and the upgrade Jobs run privileged in `privileged` PodSecurity namespaces.** Rebooting
+  and swapping the k3s binary need the host. Not reboots over SSH from outside (keys off-cluster).
 - **CI runs static checks only.** No cluster credentials in GitHub.
 - **jj, one workspace per agent.** jj snapshots the working copy, so two agents in one folder would
   mix their changes.

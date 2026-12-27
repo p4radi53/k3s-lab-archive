@@ -2,7 +2,6 @@
   hosts: k3s_main
   become: true
   vars:
-    k3s_version: v1.37.4+k3s1
     k3s_auth_config: /etc/rancher/k3s/authentication-config.yaml
     dex_issuer: https://dex.int.lab.p4radi53.com
   handlers:
@@ -168,7 +167,6 @@
   hosts: k3s_workers
   become: true
   vars:
-    k3s_version: v1.37.4+k3s1
     k3s_server: "{{ groups['k3s_main'][0] }}"
   tasks:
     - name: K3s config directory

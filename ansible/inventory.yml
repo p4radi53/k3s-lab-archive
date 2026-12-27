@@ -2,6 +2,9 @@
 all:
   vars:
     ansible_user: ops
+    # Installs only; the system-upgrade Plans own the k3s version afterwards.
+    k3s_version: "{{ (lookup('ansible.builtin.file', inventory_dir ~ '/../kubernetes/system-upgrade-plans/k3s.yaml')
+      | ansible.builtin.from_yaml_all | first).spec.version }}"
   children:
     k3s_main:
       hosts:

@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kured
+  namespace: kured
+spec:
+  groups:
+    - name: kured
+      rules:
+        - alert: KuredRebootPending
+          expr: max by (node) (kured_reboot_required) == 1
+          for: 48h
+          labels: {severity: warning}
+          annotations:
+            summary: Node {{ $labels.node }} has needed a reboot for 2 days
+            description: kured hasn't rebooted it in two nightly windows (03:00–05:00 Europe/Berlin). Check `kubectl -n kured logs ds/kured` (firing alerts block it, the lock may be held) and the node annotations.

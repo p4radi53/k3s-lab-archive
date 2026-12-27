@@ -1,0 +1,21 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kured-notify
+  namespace: kured
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: kured-notify
+    creationPolicy: Orphan
+    template:
+      engineVersion: v2
+      data:
+        notify-url: '{{ .webhook | trimPrefix "https://hooks.slack.com/services/" | printf "slack://%s" }}'
+  data:
+    - secretKey: webhook
+      remoteRef:
+        key: alertmanager-slack-webhook

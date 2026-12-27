@@ -1,0 +1,38 @@
+image:
+  tag: "1.23.0@sha256:8dfd3c2e889337595731d801afc5c031b545876a29427897b3f711d2983f30c4"
+
+configuration:
+  period: 10m
+  startTime: "03:00"
+  endTime: "05:00"
+  timeZone: Europe/Berlin
+  concurrency: 1
+  lockTtl: 1h
+  lockReleaseDelay: 15m
+  # Opt-in drain: no pod has this label. A full drain would push the worker's pods onto main (OOM risk) and back.
+  drainPodSelector: kured.dev/drain=true
+  drainTimeout: 10m
+  forceReboot: false
+  prometheusUrl: http://kps-kube-prometheus-stack-prometheus.monitoring.svc:9090
+  alertFiringOnly: true
+  # Must list KuredRebootPending, or a pending reboot blocks its own reboot.
+  alertFilterRegexp: ^(Watchdog|InfoInhibitor|KuredRebootPending)$
+  annotateNodes: true
+  messageTemplateDrain: "k3s-lab - cordoning %s for a reboot"
+  messageTemplateReboot: "k3s-lab - rebooting %s"
+  messageTemplateUncordon: "k3s-lab - %s is back and uncordoned"
+
+extraEnvVars:
+  - name: KURED_NOTIFY_URL
+    valueFrom:
+      secretKeyRef: {name: kured-notify, key: notify-url}
+
+resources:
+  requests: {cpu: 5m, memory: 16Mi}
+  limits: {memory: 48Mi}
+
+service:
+  create: true
+
+metrics:
+  create: true

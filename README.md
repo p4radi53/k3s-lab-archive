@@ -54,6 +54,21 @@ When Dex, GitHub or Bitwarden is down (still needs Tailscale):
 - **Turn off OIDC for kubectl:** remove the `kube-apiserver-arg` line from
   `/etc/rancher/k3s/config.yaml` on main and `systemctl restart k3s`.
 
+## Reboots and k3s upgrades
+
+- **OS updates:** unattended-upgrades installs them; kured reboots a node that needs it between
+  03:00 and 05:00 Europe/Berlin, one at a time, not while alerts fire. Rebooting main stops the
+  API, Argo CD and the public demo for a few minutes; the tailnet UIs (on the worker) stay up.
+  kured posts each step to Slack `#alerts`. Status: `kubectl -n kured logs ds/kured`. `KuredRebootPending` fires after two missed windows.
+- **Reboot now** (outside the window): `kubectl cordon <node>`, `ssh <node> sudo systemctl reboot`,
+  then `kubectl uncordon <node>`. Worker first; main last.
+- **Upgrade k3s** (one minor at a time; read the release notes):
+  1. Get the image digest: `docker buildx imagetools inspect rancher/k3s-upgrade:<v1.x.y-k3s1>`.
+  2. In `kubernetes/system-upgrade-plans/k3s.yaml` set both `version`s and all three image
+     tag@digests; open a PR. Ansible reads the version from there, nothing else to change.
+  3. After the merge: `kubectl -n system-upgrade get plans,jobs -w`. Main goes first (API away
+     for about a minute, pods keep running), then the worker. `kubectl get nodes` shows the version.
+
 ## Rebuild
 
 Not run yet. Terraform runs only from `/Users/p4radi53/repos/k8s` (state lives there).
