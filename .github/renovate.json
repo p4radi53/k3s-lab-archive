@@ -1,0 +1,260 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "TODO: self-host (renovatebot/github-action as our own GitHub App) instead of Mend's hosted app.",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommits",
+    ":semanticCommitTypeAll(chore)",
+    ":semanticCommitScope(deps)",
+    "schedule:weekends"
+  ],
+  "labels": [
+    "dependencies"
+  ],
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "automerge": false,
+  "prConcurrentLimit": 5,
+  "ignorePaths": [
+    "kubernetes/demo/**"
+  ],
+  "pip_requirements": {
+    "enabled": false
+  },
+  "pip-compile": {
+    "managerFilePatterns": [
+      "/^app/requirements\\.txt$/"
+    ]
+  },
+  "argocd": {
+    "managerFilePatterns": [
+      "/^kubernetes/argocd/.+\\.yaml$/"
+    ]
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^kubernetes/.+\\.yaml$/"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Helm charts rendered in CI (same depName as the Argo CD Application, so both land in one PR)",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "helm repo add \\S+ (?<registryUrl>\\S+)\\n\\s+helm template \\S+ \\S+/(?<depName>\\S+) --version (?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "helm"
+    },
+    {
+      "customType": "regex",
+      "description": "OCI Helm charts rendered in CI",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "helm template \\S+ oci://(?<depName>\\S+) --version (?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Charts that Ansible installs as k3s HelmCharts",
+      "managerFilePatterns": [
+        "/^ansible/bootstrap\\.yml$/"
+      ],
+      "matchStrings": [
+        "ccm_chart_version: (?<currentValue>\\S+)[\\s\\S]*?repo: (?<registryUrl>\\S+)\\n\\s+chart: (?<depName>\\S+)\\n\\s+version: \\{\\{ ccm_chart_version \\}\\}",
+        "argocd_chart_version: (?<currentValue>\\S+)[\\s\\S]*?repo: (?<registryUrl>\\S+)\\n\\s+chart: (?<depName>\\S+)\\n\\s+version: \\{\\{ argocd_chart_version \\}\\}"
+      ],
+      "datasourceTemplate": "helm"
+    },
+    {
+      "customType": "regex",
+      "description": "k3s version in the system-upgrade Plans (Ansible reads it from there too)",
+      "managerFilePatterns": [
+        "/^kubernetes/system-upgrade-plans/k3s\\.yaml$/"
+      ],
+      "matchStrings": [
+        "version: (?<currentValue>v\\S+)"
+      ],
+      "depNameTemplate": "k3s-io/k3s",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+k3s(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Tailscale apt package installed by cloud-init",
+      "managerFilePatterns": [
+        "/^terraform/variables\\.tf$/"
+      ],
+      "matchStrings": [
+        "variable \"tailscale_version\" \\{[^}]*?default\\s*=\\s*\"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "tailscale",
+      "datasourceTemplate": "deb",
+      "registryUrlTemplate": "https://pkgs.tailscale.com/stable/ubuntu?suite=noble&components=main&binaryArch=amd64"
+    },
+    {
+      "customType": "regex",
+      "description": "CI binaries downloaded by version + SHA256",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/ci\\.yml$/"
+      ],
+      "matchStrings": [
+        "[A-Z]+_VERSION: (?<currentValue>\\S+)[\\s\\S]*?https://github\\.com/(?<depName>[^/]+/[^/]+)/releases/download/"
+      ],
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "ghcr.io/p4radi53/k3s-lab-demo"
+      ],
+      "enabled": false
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "matchManagers": [
+        "argocd",
+        "custom.regex"
+      ],
+      "matchFileNames": [
+        "kubernetes/argocd/**",
+        ".github/workflows/ci.yml"
+      ],
+      "matchDatasources": [
+        "helm",
+        "docker"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Helm charts"
+    },
+    {
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "groupName": "Docker images"
+    },
+    {
+      "matchManagers": [
+        "pip-compile"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Python dependencies"
+    },
+    {
+      "matchManagers": [
+        "terraform"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Terraform providers"
+    },
+    {
+      "matchManagers": [
+        "ansible-galaxy"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Ansible collections"
+    },
+    {
+      "matchPackageNames": [
+        "rancher/k3s-upgrade"
+      ],
+      "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-k3s(?<build>\\d+)$"
+    },
+    {
+      "matchPackageNames": [
+        "k3s-io/k3s",
+        "rancher/k3s-upgrade"
+      ],
+      "groupName": "k3s",
+      "separateMinorPatch": true,
+      "separateMultipleMinor": true,
+      "prBodyNotes": [
+        "Merging upgrades the nodes one at a time (system-upgrade-controller). Kubernetes allows one minor version per upgrade: merge these PRs in order."
+      ]
+    },
+    {
+      "matchFileNames": [
+        "ansible/bootstrap.yml"
+      ],
+      "prBodyNotes": [
+        "Merging changes no cluster: run `ansible/bootstrap.yml` by hand."
+      ]
+    },
+    {
+      "matchDepNames": [
+        "tailscale"
+      ],
+      "matchDatasources": [
+        "deb"
+      ],
+      "prBodyNotes": [
+        "Applies only to new servers (cloud-init runs once; `user_data` is ignored after creation)."
+      ]
+    },
+    {
+      "matchDepNames": [
+        "yannh/kubeconform",
+        "koalaman/shellcheck",
+        "gitleaks/gitleaks"
+      ],
+      "prBodyNotes": [
+        "Renovate can't compute the release asset's SHA256: update the matching `*_SHA256` in `ci.yml` in this PR, or CI fails."
+      ]
+    },
+    {
+      "matchDepNames": [
+        "python"
+      ],
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor"
+      ],
+      "prBodyNotes": [
+        "Also bump `--python-version` in `app/requirements.txt`'s header and regenerate it."
+      ]
+    }
+  ]
+}

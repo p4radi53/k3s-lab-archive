@@ -50,6 +50,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   a bypass would be theirs too. Only the GitHub Actions app bypasses, for the image tag bump. Not
   required approvals (you can't approve your own PR), nor bot PRs (PRs opened with `GITHUB_TOKEN`
   don't trigger the checks).
+- **Renovate through Mend's hosted GitHub App for now; every PR merged by hand.** One config covers
+  Argo CD charts and their copies in CI, k3s, the Tailscale apt pin and pip-compile hashes, and an
+  App's PRs trigger CI. Not Dependabot (no Argo CD, regex or pip-compile managers). Self-host it
+  later, in Actions as our own GitHub App (TODO in `.github/renovate.json`); not with
+  `GITHUB_TOKEN` (its PRs don't trigger checks) or a PAT (long-lived, all the owner's rights).
 - **ansible-lint off in CI for now.** Galaxy outages blocked every PR. Restore it once collections
   come from Git.
 
