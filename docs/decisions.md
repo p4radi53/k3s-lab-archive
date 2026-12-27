@@ -134,3 +134,19 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   Argo CD admins.** They need only Tailscale, not Dex, GitHub or Bitwarden.
 - **OAuth secret names: `<issuer>-oauth-client-<part>`** (e.g. `dex-grafana-oauth-client-secret`).
   The name says where the client is registered.
+
+## Backups
+
+- **Velero to Cloudflare R2, daily, kept 30 days.** Restores per namespace through the API. Not a
+  systemd timer copying k3s `state.db` with restic (all or nothing, no volumes), nor CSI snapshots
+  (Hetzner's driver has none). Accepted: `state.db` and the k3s token are not backed up; a lost
+  cluster is rebuilt from Git, then Velero restores what Git doesn't hold.
+- **Volume data opt-in (kopia file-system backup), node-agent only on the worker.** Prometheus and
+  Loki history is disposable, and copying it live is neither consistent nor cheap on 4 GB nodes.
+- **Secrets are left out of backups.** Velero stores objects unencrypted in the bucket, and every
+  Secret comes back from Bitwarden or Ansible. Accepted: a restore re-creates Tailscale devices and
+  re-issues certificates.
+- **R2, not Hetzner Object Storage.** Another provider survives losing the Hetzner account, and it
+  is free at our size. Not Hetzner (same failure domain, €6.49/month flat).
+- **Bucket in Terraform, its access key made by hand.** A key made by Terraform would sit in the
+  plain local state, and Terraform's token would need to mint tokens.

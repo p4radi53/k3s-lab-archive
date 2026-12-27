@@ -50,3 +50,8 @@ variable "tailscale_auth_key" {
     error_message = "tailscale_auth_key must be a Tailscale auth key (starts with tskey-auth-)."
   }
 }
+
+variable "cloudflare_account_id" {
+  description = "Cloudflare account that owns the R2 backup bucket. Set via TF_VAR_cloudflare_account_id."
+  type        = string
+}

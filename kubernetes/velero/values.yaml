@@ -1,0 +1,104 @@
+initContainers:
+  - name: velero-plugin-for-aws
+    image: velero/velero-plugin-for-aws:v1.14.5   # = Velero 1.18.x
+    imagePullPolicy: IfNotPresent
+    volumeMounts:
+      - mountPath: /target
+        name: plugins
+
+nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+  limits: {memory: 512Mi}
+
+upgradeCRDs: false
+
+credentials:
+  useSecret: true
+  existingSecret: velero-s3
+
+snapshotsEnabled: false
+
+configuration:
+  uploaderType: kopia
+  defaultVolumesToFsBackup: false
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: k3s-lab-velero
+      default: true
+      config:
+        region: auto
+        s3ForcePathStyle: "true"
+        s3Url: https://04e57965f550f6d7f301271e4db526bd.r2.cloudflarestorage.com
+        checksumAlgorithm: ""
+  repositoryMaintenanceJob:
+    repositoryConfigData:
+      global:
+        keepLatestMaintenanceJobs: 3
+        podResources: {cpuRequest: 50m, memoryRequest: 128Mi, memoryLimit: 512Mi}
+        loadAffinity:
+          - nodeSelector:
+              matchLabels: {kubernetes.io/hostname: k3s-lab-worker-1}
+
+deployNodeAgent: true
+nodeAgent:
+  # Pods with backed-up volumes must run on worker-1: there is no node-agent on main.
+  nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {memory: 512Mi}
+
+schedules:
+  daily:
+    schedule: "0 3 * * *"
+    skipImmediately: true   # the first backup must not run before ESO has synced velero-repo-credentials
+    template:
+      ttl: 720h
+      storageLocation: default
+      includedNamespaces: ["*"]
+      excludedResources:
+        - secrets
+        - events
+        - events.events.k8s.io
+        - leases.coordination.k8s.io
+      snapshotVolumes: false
+
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    autodetect: false
+  prometheusRule:
+    enabled: true
+    autodetect: false
+    spec:
+      # The last-success gauge is not persisted: a restarted pod has none until its next success.
+      - alert: VeleroBackupMissing
+        expr: time() - max by (schedule) (max_over_time(velero_backup_last_successful_timestamp{schedule!=""}[2d])) > 26 * 3600
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: No successful Velero backup for schedule {{ $labels.schedule }} in 26h
+          description: Last success was {{ $value | humanizeDuration }} ago. Check `velero backup get` and `kubectl -n velero logs deploy/velero`.
+      - alert: VeleroBackupMissing
+        expr: absent(velero_backup_last_successful_timestamp{schedule="velero-daily"})
+        for: 26h
+        labels: {severity: warning}
+        annotations:
+          summary: Velero has reported no successful daily backup for 26h
+          description: Velero is down, or no backup has succeeded since its pod started. Check `kubectl -n velero get pods` and `velero backup get`.
+      - alert: VeleroBackupFailed
+        expr: velero_backup_last_status{schedule!=""} == 0
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: The last Velero backup of schedule {{ $labels.schedule }} failed or partially failed
+          description: 'See the errors with `velero backup describe <name> --details` and `velero backup logs <name>`. A volume on a pod outside k3s-lab-worker-1 fails here: there is no node-agent on main.'
+      - alert: VeleroBackupLocationUnavailable
+        expr: velero_backup_location_status_gauge == 0
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: Velero can't reach backup location {{ $labels.backup_location_name }}
+          description: R2 is unreachable or the key is wrong. Check `kubectl -n velero get bsl` and the velero-s3 Secret (ExternalSecret in velero).

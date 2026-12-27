@@ -1,0 +1,45 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: velero-s3
+  namespace: velero
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: velero-s3
+    creationPolicy: Orphan
+    template:
+      engineVersion: v2
+      data:
+        cloud: |
+          [default]
+          aws_access_key_id={{ .accessKeyId }}
+          aws_secret_access_key={{ .secretAccessKey }}
+  data:
+    - secretKey: accessKeyId
+      remoteRef:
+        key: velero-s3-access-key-id
+    - secretKey: secretAccessKey
+      remoteRef:
+        key: velero-s3-secret-access-key
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: velero-repo-credentials
+  namespace: velero
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: velero-repo-credentials   # Velero falls back to a well-known default password if this is missing
+    creationPolicy: Orphan
+  data:
+    - secretKey: repository-password
+      remoteRef:
+        key: velero-repo-password

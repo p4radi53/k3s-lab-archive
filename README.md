@@ -24,6 +24,7 @@ hands-on. Everything is rebuilt from this repo plus a few secrets in `~/.env`.
 | Everything inside the cluster | Argo CD (app of apps) | `kubernetes/` |
 | App secrets | Bitwarden Secrets Manager + External Secrets | `kubernetes/external-secrets/` |
 | SSO | Dex + GitHub org teams | `kubernetes/dex/` |
+| Backups | Velero → Cloudflare R2 (bucket in Terraform) | `kubernetes/velero/`, `terraform/r2.tf` |
 | Checks, `main` protection | GitHub Actions, repository ruleset | `.github/` |
 
 Why things are the way they are: [`docs/decisions.md`](docs/decisions.md).
@@ -69,12 +70,70 @@ When Dex, GitHub or Bitwarden is down (still needs Tailscale):
   3. After the merge: `kubectl -n system-upgrade get plans,jobs -w`. Main goes first (API away
      for about a minute, pods keep running), then the worker. `kubectl get nodes` shows the version.
 
+## Backups
+
+Velero backs up all API objects except Secrets, Events and Leases daily at 03:00 UTC to the R2
+bucket `k3s-lab-velero`, kept 30 days. Volume data only for pods annotated
+`backup.velero.io/backup-volumes: <volume>` (kopia, encrypted with `velero-repo-password` from
+Bitwarden; keep a copy of it outside the cluster). Such pods must run on `k3s-lab-worker-1`
+(the only node-agent). k3s `state.db` and its token are not backed up: a lost cluster is rebuilt.
+
+- **Status:** `kubectl -n velero get backups,bsl`; alerts `VeleroBackup*` go to Slack.
+- **Restore a namespace:** `kubectl -n velero create -f -` with a `Restore` naming
+  `backupName: <velero-daily-...>` and `includedNamespaces: [<ns>]`. Existing objects are skipped.
+
+**Restore test** (run after the first install and after Velero upgrades; a 10 GB volume for a
+few minutes, cents):
+
+```sh
+kubectl create ns restore-test
+kubectl -n restore-test apply -f - <<'YAML'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: data}
+spec: {accessModes: [ReadWriteOnce], storageClassName: hcloud-volumes, resources: {requests: {storage: 10Gi}}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: writer, annotations: {backup.velero.io/backup-volumes: data}}
+spec:
+  nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
+  containers:
+    - {name: c, image: busybox:1.37, command: [sh, -c, '[ -f /data/proof ] || date > /data/proof; sleep 1d'], volumeMounts: [{name: data, mountPath: /data}]}
+  volumes: [{name: data, persistentVolumeClaim: {claimName: data}}]
+YAML
+kubectl -n restore-test wait pod/writer --for=condition=Ready --timeout=3m
+kubectl -n restore-test exec writer -- cat /data/proof
+kubectl -n velero create -f - <<'YAML'
+apiVersion: velero.io/v1
+kind: Backup
+metadata: {name: restore-test}
+spec: {includedNamespaces: [restore-test], ttl: 24h}
+YAML
+kubectl -n velero wait backup/restore-test --for=jsonpath='{.status.phase}'=Completed --timeout=10m
+kubectl delete ns restore-test   # also deletes the volume
+kubectl -n velero create -f - <<'YAML'
+apiVersion: velero.io/v1
+kind: Restore
+metadata: {name: restore-test}
+spec: {backupName: restore-test}
+YAML
+kubectl -n velero wait restore/restore-test --for=jsonpath='{.status.phase}'=Completed --timeout=10m
+kubectl -n restore-test exec writer -- cat /data/proof   # same timestamp as before = pass
+kubectl delete ns restore-test; kubectl -n velero delete restore restore-test
+```
+
+The test backup expires after 24h. A `PartiallyFailed` phase means the volume wasn't copied: see
+`kubectl -n velero get podvolumebackups,podvolumerestores` and the node-agent logs.
+
 ## Rebuild
 
-Not run yet. Terraform runs only from `/Users/p4radi53/repos/k8s` (state lives there).
+Not run yet. Terraform runs only from `/Users/p4radi53/repos/k8s` (state lives there) and needs
+`HCLOUD_TOKEN`, `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from `~/.env`.
 
 1. `kubectl get pvc -A`: CSI volumes survive `terraform destroy` unless their PVCs are deleted first.
-2. `terraform plan -destroy`, then `terraform destroy`.
+2. Destroy only the Hetzner resources; the R2 bucket (`prevent_destroy`) keeps the backups:
+   `terraform destroy $(terraform state list | grep '^hcloud_' | sed 's/^/-target=/')`.
 3. Tailscale admin console: remove the `k3s-lab-main`, `k3s-lab-operator` and `k3s-lab-ingress-int`
    devices; create a new one-off auth key tagged `tag:k3s`.
 4. `terraform apply`; then point the `*.lab` Cloudflare record at main's new IP.
@@ -84,3 +143,5 @@ Not run yet. Terraform runs only from `/Users/p4radi53/repos/k8s` (state lives t
 7. Point `*.int.lab` at traefik-internal's new tailnet IP
    (`kubectl -n traefik-internal get svc traefik-internal -o jsonpath='{.status.loadBalancer.ingress[0].ip}'`).
    Use the break-glass kubeconfig until Dex is up.
+8. Once Argo CD has synced Velero, restore what isn't in Git, per namespace (Secrets come back
+   from Bitwarden, not from the backup): see Backups below.
