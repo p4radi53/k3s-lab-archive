@@ -3,6 +3,35 @@ kubeScheduler: {enabled: false}
 kubeProxy: {enabled: false}
 kubeEtcd: {enabled: false}
 
+kubeApiServer:
+  serviceMonitor:
+    metricRelabelings:
+      - action: drop
+        sourceLabels: [__name__, le]
+        regex: (etcd_request|apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\.15|0\.2|0\.3|0\.35|0\.4|0\.45|0\.6|0\.7|0\.8|0\.9|1\.25|1\.5|1\.75|2|3|3\.5|4|4\.5|6|7|8|9|15|20|40|45|50)(\.0)?
+      # The SLO and cert-expiry alerts read these two histograms: never drop them.
+      - action: replace
+        sourceLabels: [__name__]
+        regex: apiserver_request_sli_duration_seconds_bucket|apiserver_client_certificate_expiration_seconds_bucket
+        targetLabel: __tmp_keep
+        replacement: "1"
+      - action: drop
+        sourceLabels: [__name__, __tmp_keep]
+        regex: (apiserver|etcd|scheduler|kine|lasso)_.+_bucket;
+      - action: labeldrop
+        regex: __tmp_keep
+
+kubelet:
+  serviceMonitor:
+    metricRelabelings:
+      - action: drop
+        sourceLabels: [__name__, le]
+        regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
+      # k3s runs kubelet and API server in one process: this is the apiserver job's data again.
+      - action: drop
+        sourceLabels: [__name__]
+        regex: (apiserver|etcd|scheduler|kine|lasso|apiextensions|aggregator)_.+
+
 prometheus:
   ingress:
     enabled: true
@@ -151,6 +180,7 @@ alertmanager:
 
 grafana:
   nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
+  serviceMonitor: {enabled: false}
   resources:
     requests: {cpu: 20m, memory: 256Mi}
     limits: {memory: 512Mi}
