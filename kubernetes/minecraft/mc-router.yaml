@@ -52,15 +52,16 @@ spec:
       containers:
         - name: mc-router
           image: itzg/mc-router:1.58.10@sha256:a337437f92718ec91e2707ca91182135500b17de0b125751e647957df57845ca
-          args: [--in-kube-cluster]
+          args: [--in-kube-cluster, --api-binding=:8080]
           env:
             - name: KUBE_NAMESPACE
               valueFrom:
                 fieldRef: {fieldPath: metadata.namespace}
           ports:
             - {name: minecraft, containerPort: 25565, hostPort: 25565}
+            - {name: api, containerPort: 8080}
           readinessProbe:
-            tcpSocket: {port: minecraft}
+            httpGet: {path: /routes, port: api}
           resources:
             requests: {cpu: 10m, memory: 32Mi}
             limits: {memory: 64Mi}
@@ -68,3 +69,16 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mc-router
+  namespace: minecraft
+spec:
+  podSelector:
+    matchLabels: {app: mc-router}
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - {port: 25565, protocol: TCP}
