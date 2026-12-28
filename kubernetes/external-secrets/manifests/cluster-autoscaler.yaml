@@ -1,0 +1,25 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: cluster-autoscaler-hetzner
+  namespace: kube-system
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: cluster-autoscaler-hetzner
+    creationPolicy: Orphan
+    template:
+      engineVersion: v2
+      templateFrom:
+        - configMap:
+            name: cluster-autoscaler-hetzner-template   # rendered by the cluster-autoscaler app
+            items:
+              - key: cluster-config.json
+                templateAs: Values
+  data:
+    - secretKey: agentToken
+      remoteRef:
+        key: k3s-agent-token

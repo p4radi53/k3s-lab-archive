@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cluster-autoscaler
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://kubernetes.github.io/autoscaler
+      chart: cluster-autoscaler
+      targetRevision: 9.61.0
+      helm:
+        releaseName: cluster-autoscaler
+        valueFiles:
+          - $values/kubernetes/cluster-autoscaler/values.yaml
+        fileParameters:
+          - name: workerScript
+            path: $values/kubernetes/cluster-autoscaler/worker.sh
+          # CA reads its config only at start: the script in a pod annotation restarts it on a change.
+          - name: podAnnotations.k3s-lab/worker-sh
+            path: $values/kubernetes/cluster-autoscaler/worker.sh
+    - repoURL: https://github.com/p4radi53/k3s-lab.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

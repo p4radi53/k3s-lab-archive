@@ -1,0 +1,66 @@
+cloudProvider: hetzner
+fullnameOverride: cluster-autoscaler
+
+image:
+  tag: "v1.37.0@sha256:bad6629616b9544dc5e358ee030f6d1d4047192e484d2e15bffb0c9fcd90b949"
+
+autoscalingGroups:
+  - name: k3s-lab-minecraft   # worker.sh labels and taints nodes by this prefix
+    minSize: 0
+    maxSize: 1
+    instanceType: cx23
+    region: fsn1
+
+hetznerClusterConfig:
+  imagesForArch:
+    amd64: ubuntu-26.04
+  defaultSubnetIPRange: 10.0.1.0/24
+  nodeConfigs:
+    k3s-lab-minecraft:
+      labels: {workload: minecraft}
+      taints:
+        - {key: workload, value: minecraft, effect: NoSchedule}
+      serverLabels: {project: k3s-lab, role: worker}   # attaches the worker firewall
+
+extraObjects:
+  # External Secrets fills in the agent token (kubernetes/external-secrets/manifests/cluster-autoscaler.yaml).
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: cluster-autoscaler-hetzner-template
+      namespace: kube-system
+    data:
+      cluster-config.json: >-
+        {{ $c := deepCopy .Values.hetznerClusterConfig }}{{ $_ := set (index $c.nodeConfigs "k3s-lab-minecraft") "cloudInit" .Values.workerScript }}{{ printf "{{ %q | b64dec | replace %q .agentToken }}" ($c | toJson | b64enc) "@@K3S_AGENT_TOKEN@@" }}
+
+extraEnv:
+  HCLOUD_CLUSTER_CONFIG_FILE: /etc/cluster-autoscaler/cluster-config.json
+  HCLOUD_SSH_KEY: k3s-lab-admin
+
+extraEnvSecrets:
+  HCLOUD_TOKEN: {name: hcloud, key: token}
+  HCLOUD_NETWORK: {name: hcloud, key: network}
+
+extraVolumeSecrets:
+  cluster-config:
+    name: cluster-autoscaler-hetzner
+    mountPath: /etc/cluster-autoscaler
+
+nodeSelector:
+  node-role.kubernetes.io/control-plane: "true"
+tolerations:
+  - {key: CriticalAddonsOnly, operator: Exists}
+
+resources:
+  requests: {cpu: 10m, memory: 64Mi}
+  limits: {memory: 256Mi}
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile: {type: RuntimeDefault}
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}

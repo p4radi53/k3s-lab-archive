@@ -150,6 +150,14 @@ jobs:
           helm template velero vmware-tanzu/velero --version 12.2.6 -n velero \
             -f kubernetes/velero/values.yaml \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
+      - name: cluster-autoscaler chart with our values
+        run: |
+          helm repo add autoscaler https://kubernetes.github.io/autoscaler
+          helm template cluster-autoscaler autoscaler/cluster-autoscaler --version 9.61.0 -n kube-system \
+            -f kubernetes/cluster-autoscaler/values.yaml \
+            --set-file workerScript=kubernetes/cluster-autoscaler/worker.sh \
+            --set-file podAnnotations.k3s-lab/worker-sh=kubernetes/cluster-autoscaler/worker.sh \
+            | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: bitwarden-sdk-server chart with our values
         run: |
           helm template bitwarden-sdk-server oci://ghcr.io/external-secrets/charts/bitwarden-sdk-server --version v0.8.1 -n external-secrets \
