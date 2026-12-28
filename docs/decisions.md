@@ -21,16 +21,17 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 
 ## Platform
 
-- **Hetzner fsn1: main on a CX23, worker-1 on a CX33, the Minecraft node on a CX23.** Cheapest x86 that
+- **Hetzner fsn1: main on a CX23, worker-1 on a CX33, the Minecraft node on a CX33.** Cheapest x86 that
   fits €12–25/month. worker-1 carries the platform and observability, so it gets 8 GB; main stays
-  at 4 GB, which shapes most other choices there. Not Arm CAX (image issues, out of stock).
+  at 4 GB, which shapes most other choices there. The Minecraft node needs 8 GB for the NeoForge
+  modpack (Create and friends) on top of the JVM. Not Arm CAX (image issues, out of stock).
 - **Minecraft gets its own node, tainted `workload=minecraft`.** The game's tick loop is
   single-threaded and lags when a neighbour takes the CPU or memory; a Prometheus or Argo CD spike
   on worker-1 would be felt by players. Not worker-1 (shared with observability), nor a bigger
   worker-1 (same noisy neighbours, more per month).
 - **The Minecraft node exists only while someone plays: Cluster Autoscaler creates it for the
   pending server pod and deletes it once empty.** The game runs a few hours a week; an always-on
-  CX23 costs €6.75/month, hourly billing about €0.01 per hour played. Not an always-on node (paid
+  CX33 costs €10.44/month, hourly billing about €0.017 per hour played. Not an always-on node (paid
   while idle), nor Cluster Autoscaler owning worker-1 too (it could delete the node that runs Argo
   CD and observability, and a rebuild would need it first). Accepted: a wake that has to create a
   node takes minutes.

@@ -8,7 +8,7 @@ autoscalingGroups:
   - name: k3s-lab-minecraft   # worker.sh labels and taints nodes by this prefix
     minSize: 0
     maxSize: 1
-    instanceType: cx23
+    instanceType: cx33
     region: fsn1
 
 hetznerClusterConfig:

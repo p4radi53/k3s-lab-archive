@@ -84,7 +84,7 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 - `k3s-lab-main` (CX23, 2 vCPU, 4 GB; 10.0.1.10): k3s server, Traefik, CCM and k3s add-ons only,
   tainted `CriticalAddonsOnly`. `k3s-lab-worker-1` (CX33, 4 vCPU, 8 GB; 10.0.1.20) runs everything
   else. Keep requests/limits low.
-- The Minecraft node (CX23, 2 vCPU, 4 GB; random 10.0.1.x, named `k3s-lab-minecraft-*`) exists
+- The Minecraft node (CX33, 4 vCPU, 8 GB; random 10.0.1.x, named `k3s-lab-minecraft-*`) exists
   only while the server runs: Cluster Autoscaler (on main) creates it with
   `kubernetes/cluster-autoscaler/worker.sh` as cloud-init. Tainted and labelled
   `workload=minecraft`; select it by that, never by name or IP.

@@ -9,7 +9,7 @@ Everything is rebuilt from this repo plus a few secrets in `~/.env`.
                             │ 80/443 only (Hetzner firewall)
                             ▼
  ┌───────────────── Hetzner fsn1, private network 10.0.1.0/24 ─────────────────┐
- │  k3s-lab-main (CX23)   k3s-lab-worker-1 (CX33)       minecraft node (CX23)  │
+ │  k3s-lab-main (CX23)   k3s-lab-worker-1 (CX33)       minecraft node (CX33)  │
  │  k3s server · CCM      Argo CD · cert-manager        only while playing     │
  │  Traefik (hostPort)    monitoring · Loki · CSI       workload=minecraft     │
  │  Cluster Autoscaler    demo app · traefik-internal                          │
