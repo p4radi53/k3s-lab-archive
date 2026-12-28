@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-k3s-lab: a two-node k3s cluster on Hetzner Cloud (Terraform → Ansible → Argo CD GitOps), built as a
+k3s-lab: a three-node k3s cluster on Hetzner Cloud (Terraform → Ansible → Argo CD GitOps), built as a
 one-month hands-on DevOps learning lab. The GitHub repo `p4radi53/k3s-lab` is **public**.
 Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisions.md`.
 
@@ -27,7 +27,7 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
   before every describe and push.
 - **Money and data:** before `terraform apply`/`destroy`, or anything that costs money or deletes
   data (PVCs, volumes, namespaces), show the `terraform plan` (or what goes) plus the expected
-  monthly cost, and wait for an explicit yes. Budget: €12–20/month.
+  monthly cost, and wait for an explicit yes. Budget: €12–25/month.
 - **Terraform state lives only in `/Users/p4radi53/repos/k8s`.** Never run Terraform (other than
   `fmt`/`validate` with `-backend=false`) from another workspace.
 - **Versions:** check current official docs (`ctx7` CLI) for versions and syntax; pin everything
@@ -80,8 +80,11 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 
 ## Cluster constraints
 
-- `k3s-lab-main` (CX23, 2 vCPU, 4 GB; 10.0.1.10: k3s server, Traefik, Argo CD, cert-manager,
-  CCM/CSI) and `k3s-lab-worker-1` (CX33, 4 vCPU, 8 GB; 10.0.1.20). Keep requests/limits low.
+- `k3s-lab-main` (CX23, 2 vCPU, 4 GB; 10.0.1.10): k3s server, Traefik, CCM and k3s add-ons only,
+  tainted `CriticalAddonsOnly`. `k3s-lab-worker-1` (CX33, 4 vCPU, 8 GB; 10.0.1.20) runs everything
+  else. Keep requests/limits low.
+- `k3s-lab-worker-2` (CX23, 2 vCPU, 4 GB; 10.0.1.30) is only for Minecraft: tainted and labelled
+  `workload=minecraft`.
 - Heavy observability (Prometheus, Alertmanager, Grafana, operator, Loki) is pinned to
   `k3s-lab-worker-1`.
 - k3s uses SQLite (no etcd) and runs scheduler/controller-manager/proxy in one process, so the
