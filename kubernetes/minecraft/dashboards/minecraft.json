@@ -9,7 +9,7 @@
   "refresh": "1m",
   "time": {"from": "now-24h", "to": "now"},
   "schemaVersion": 41,
-  "templating": {"list": []},
+  "templating": {"list": [{"name": "node", "label": "Minecraft node", "type": "query", "hide": 2, "datasource": {"type": "prometheus", "uid": "prometheus"}, "query": {"qryType": 3, "query": "query_result(label_replace(max by (internal_ip) (kube_node_info * on (node) group_left () kube_node_labels{label_workload=\"minecraft\"}), \"instance\", \"$1:9100\", \"internal_ip\", \"(.*)\"))", "refId": "PrometheusVariableQueryEditor-VariableQuery"}, "regex": "/instance=\"([^\"]+)\"/", "refresh": 2, "includeAll": false, "multi": false}]},
   "annotations": {"list": []},
   "links": [
     {
@@ -20,10 +20,10 @@
       "keepTime": true
     },
     {
-      "title": "worker-2 node",
+      "title": "Minecraft node",
       "type": "link",
       "icon": "dashboard",
-      "url": "/d/7d57716318ee0dddbac5a7f451fb7753?var-instance=10.0.1.30:9100",
+      "url": "/d/7d57716318ee0dddbac5a7f451fb7753?var-instance=${node}",
       "keepTime": true
     },
     {
@@ -706,7 +706,7 @@
     {
       "id": 20,
       "type": "timeseries",
-      "title": "worker-2 CPU",
+      "title": "Minecraft node CPU",
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "gridPos": {"x": 0, "y": 36, "w": 12, "h": 8},
       "fieldConfig": {
@@ -726,13 +726,13 @@
         {
           "refId": "A",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "1 - avg(rate(node_cpu_seconds_total{instance=\"10.0.1.30:9100\",mode=\"idle\"}[$__rate_interval]))",
+          "expr": "1 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[$__rate_interval]) * on (instance) group_left () label_replace(max by (internal_ip) (kube_node_info * on (node) group_left () kube_node_labels{label_workload=\"minecraft\"}), \"instance\", \"$1:9100\", \"internal_ip\", \"(.*)\"))",
           "legendFormat": "busy"
         },
         {
           "refId": "B",
           "datasource": {"type": "prometheus", "uid": "prometheus"},
-          "expr": "sum(rate(node_pressure_cpu_waiting_seconds_total{instance=\"10.0.1.30:9100\"}[$__rate_interval]))",
+          "expr": "sum(rate(node_pressure_cpu_waiting_seconds_total[$__rate_interval]) * on (instance) group_left () label_replace(max by (internal_ip) (kube_node_info * on (node) group_left () kube_node_labels{label_workload=\"minecraft\"}), \"instance\", \"$1:9100\", \"internal_ip\", \"(.*)\"))",
           "legendFormat": "pressure"
         }
       ],
