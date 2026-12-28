@@ -1,7 +1,8 @@
 # CLAUDE.md
 
-k3s-lab: a three-node k3s cluster on Hetzner Cloud (Terraform → Ansible → Argo CD GitOps), built as a
-one-month hands-on DevOps learning lab. The GitHub repo `p4radi53/k3s-lab` is **public**.
+k3s-lab: a k3s cluster on Hetzner Cloud (two nodes plus an autoscaled Minecraft node; Terraform →
+Ansible → Argo CD GitOps), built as a one-month hands-on DevOps learning lab. The GitHub repo
+`p4radi53/k3s-lab` is **public**.
 Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisions.md`.
 
 ## Working with the user
@@ -83,8 +84,10 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 - `k3s-lab-main` (CX23, 2 vCPU, 4 GB; 10.0.1.10): k3s server, Traefik, CCM and k3s add-ons only,
   tainted `CriticalAddonsOnly`. `k3s-lab-worker-1` (CX33, 4 vCPU, 8 GB; 10.0.1.20) runs everything
   else. Keep requests/limits low.
-- `k3s-lab-worker-2` (CX23, 2 vCPU, 4 GB; 10.0.1.30) is only for Minecraft: tainted and labelled
-  `workload=minecraft`.
+- The Minecraft node (CX23, 2 vCPU, 4 GB; random 10.0.1.x, named `k3s-lab-minecraft-*`) exists
+  only while the server runs: Cluster Autoscaler (on main) creates it with
+  `kubernetes/cluster-autoscaler/worker.sh` as cloud-init. Tainted and labelled
+  `workload=minecraft`; select it by that, never by name or IP.
 - Heavy observability (Prometheus, Alertmanager, Grafana, operator, Loki) is pinned to
   `k3s-lab-worker-1`.
 - k3s uses SQLite (no etcd) and runs scheduler/controller-manager/proxy in one process, so the

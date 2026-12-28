@@ -1,17 +1,18 @@
 # k3s-lab
 
-A three-node k3s cluster on Hetzner Cloud (Terraform → Ansible → Argo CD), built to learn DevOps
-hands-on. Everything is rebuilt from this repo plus a few secrets in `~/.env`.
+A k3s cluster on Hetzner Cloud (Terraform → Ansible → Argo CD): two nodes, plus a Minecraft node
+that Cluster Autoscaler creates only while someone plays. Built to learn DevOps hands-on.
+Everything is rebuilt from this repo plus a few secrets in `~/.env`.
 
 ```
                          internet
                             │ 80/443 only (Hetzner firewall)
                             ▼
  ┌───────────────── Hetzner fsn1, private network 10.0.1.0/24 ─────────────────┐
- │  k3s-lab-main (CX23)   k3s-lab-worker-1 (CX33)       k3s-lab-worker-2 (CX23)│
- │  k3s server · CCM      Argo CD · cert-manager        Minecraft only         │
+ │  k3s-lab-main (CX23)   k3s-lab-worker-1 (CX33)       minecraft node (CX23)  │
+ │  k3s server · CCM      Argo CD · cert-manager        only while playing     │
  │  Traefik (hostPort)    monitoring · Loki · CSI       workload=minecraft     │
- │                        demo app · traefik-internal                          │
+ │  Cluster Autoscaler    demo app · traefik-internal                          │
  │                        external-secrets                                     │
  └───────────────▲─────────────────────────────────▲───────────────────────────┘
                  │ Tailscale (admin: SSH, kubectl)│ Tailscale (*.int.lab → traefik-internal)
@@ -133,14 +134,18 @@ Not run yet. Terraform runs only from `/Users/p4radi53/repos/k8s` (state lives t
 `HCLOUD_TOKEN`, `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from `~/.env`.
 
 1. `kubectl get pvc -A`: CSI volumes survive `terraform destroy` unless their PVCs are deleted first.
-2. Destroy only the Hetzner resources; the R2 bucket (`prevent_destroy`) keeps the backups:
+2. Delete any `k3s-lab-minecraft-*` server in the Hetzner console (Cluster Autoscaler's, not in
+   the state). Destroy only the Hetzner resources; the R2 bucket (`prevent_destroy`) keeps the backups:
    `terraform destroy $(terraform state list | grep '^hcloud_' | sed 's/^/-target=/')`.
 3. Tailscale admin console: remove the `k3s-lab-main`, `k3s-lab-operator` and `k3s-lab-ingress-int`
    devices; create a new one-off auth key tagged `tag:k3s`.
 4. `terraform apply`; then point the `*.lab` Cloudflare record at main's new IP.
-5. `ssh-keygen -R k3s-lab-main; ssh-keygen -R 10.0.1.20; ssh-keygen -R 10.0.1.30`.
-6. From `ansible/`: `harden.yml -e ansible_user=root`, `preflight.yml`, `k3s.yml`, `bootstrap.yml`.
-   If preflight finds no private IP, `terraform apply -replace='hcloud_server.node["<name>"]'`.
+5. `ssh-keygen -R k3s-lab-main; ssh-keygen -R 10.0.1.20`.
+6. From `ansible/`: `harden.yml -e ansible_user=root`, `preflight.yml`, `k3s.yml` (needs
+   `K3S_AGENT_TOKEN`), `bootstrap.yml`. If preflight finds no private IP,
+   `terraform apply -replace='hcloud_server.node["<name>"]'`. The new cluster CA changes the agent
+   token's secure form: copy `/var/lib/rancher/k3s/server/agent-token` from main into Bitwarden
+   `k3s-agent-token`, or Minecraft nodes can't join.
 7. Point `*.int.lab` at traefik-internal's new tailnet IP
    (`kubectl -n traefik-internal get svc traefik-internal -o jsonpath='{.status.loadBalancer.ingress[0].ip}'`).
    Use the break-glass kubeconfig until Dex is up.
