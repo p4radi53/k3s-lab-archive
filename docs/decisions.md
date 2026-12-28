@@ -79,9 +79,13 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   kube-system and tailscale stay open (CoreDNS, hostPort, WireGuard). Not Cilium or Calico
   cluster-wide tiers (CNI swap means a rebuild, more RAM), nor per-pod rules inside a namespace
   (brittle, little gain).
-- **ValidatingAdmissionPolicies reject privileged pods, hostPath and `:latest` images; node agents'
-  namespaces are exempt.** Built into the API server, so no extra pods on a tight RAM budget. Not
-  Kyverno (controller pods), nor PodSecurity `baseline` labels (no image rule, opt-in per namespace).
+- **Admission rules are Kyverno ValidatingPolicies that Kyverno renders into native
+  ValidatingAdmissionPolicies; node agents' namespaces and node-exporter are exempt.** The API
+  server enforces them, so a Kyverno outage can't block pods. The cost: Kyverno makes no
+  PolicyReports for rendered policies, so check running resources with `kyverno apply --cluster`
+  before switching one to Deny. Not Kyverno's own webhooks (`Fail` blocks pods, `Ignore` admits
+  anything), nor PodSecurity `baseline` labels (whole-namespace exemptions, opt-in per namespace).
+  `:latest` stays a plain VAP.
 - **CI runs static checks only.** No cluster credentials in GitHub.
 - **jj, one workspace per agent.** jj snapshots the working copy, so two agents in one folder would
   mix their changes.
