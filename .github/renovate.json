@@ -90,6 +90,19 @@
     },
     {
       "customType": "regex",
+      "description": "Minecraft server version (releases only, from Mojang's version manifest)",
+      "managerFilePatterns": [
+        "/^kubernetes/minecraft/statefulset\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\{name: VERSION, value: \"(?<currentValue>[^\"]+)\"\\}"
+      ],
+      "depNameTemplate": "minecraft",
+      "datasourceTemplate": "custom.minecraft",
+      "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
       "description": "Tailscale apt package installed by cloud-init",
       "managerFilePatterns": [
         "/^terraform/variables\\.tf$/"
@@ -274,6 +287,25 @@
       "prBodyNotes": [
         "Also bump `--python-version` in `app/requirements.txt`'s header and regenerate it."
       ]
+    },
+    {
+      "matchDepNames": [
+        "minecraft"
+      ],
+      "matchDatasources": [
+        "custom.minecraft"
+      ],
+      "prBodyNotes": [
+        "A world opened by a newer version can't go back: check that the last mc-backup run succeeded before merging, and that the `itzg/minecraft-server` image's Java supports this version."
+      ]
     }
-  ]
+  ],
+  "customDatasources": {
+    "minecraft": {
+      "defaultRegistryUrlTemplate": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+      "transformTemplates": [
+        "{\"releases\": versions[type = 'release'].{\"version\": id, \"releaseTimestamp\": releaseTime}, \"homepage\": \"https://www.minecraft.net/en-us/articles\"}"
+      ]
+    }
+  }
 }
