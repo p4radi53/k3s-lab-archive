@@ -6,3 +6,4 @@ metadata:
 spec:
   forwardAuth:
     address: http://oauth2-proxy.oauth2-proxy.svc.cluster.local/
+    addAuthCookiesToResponse: [_oauth2_proxy, _oauth2_proxy_0, _oauth2_proxy_1, _oauth2_proxy_2]
