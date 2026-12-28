@@ -19,9 +19,11 @@ spec:
     - name: minecraft
       rules:
         - alert: MinecraftDown
-          expr: max(minecraft_status_healthy{namespace="minecraft"}) < 1 or absent(minecraft_status_healthy{namespace="minecraft"})
+          expr: |
+            (max(minecraft_status_healthy{namespace="minecraft"}) < 1 or absent(minecraft_status_healthy{namespace="minecraft"}))
+            and on () kube_statefulset_replicas{namespace="minecraft",statefulset="minecraft"} > 0
           for: 10m
           labels: {severity: warning}
           annotations:
-            summary: The Minecraft server has been unreachable for 10 minutes
+            summary: The Minecraft server has been awake but unreachable for 10 minutes
             description: Check `kubectl -n minecraft get pods` and `kubectl -n minecraft logs sts/minecraft -c minecraft`.

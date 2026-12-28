@@ -110,10 +110,13 @@ extraObjects:
               - alert: MinecraftBackupMissing
                 expr: |
                   absent_over_time({namespace="minecraft",pod="minecraft-0",container="backup"} |= `Backing up content` [7h])
+                  and on ()
+                  (sum(count_over_time({namespace="minecraft",pod="minecraft-0",container="minecraft"}[7h])) > 0)
+                for: 15m
                 labels: {severity: warning}
                 annotations:
-                  summary: The Minecraft backup sidecar has not started a backup in 7 hours
-                  description: 'It backs up every 6h and 5m after each start. Check: kubectl -n minecraft logs minecraft-0 -c backup'
+                  summary: The Minecraft server ran in the last 7 hours but no backup started
+                  description: 'It backs up 5m after each start, every 6h while players are online, and before it stops. Check: kubectl -n minecraft logs minecraft-0 -c backup'
               - alert: MinecraftBackupFailed
                 expr: |
                   sum by (namespace, pod) (
