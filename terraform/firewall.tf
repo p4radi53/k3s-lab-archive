@@ -38,10 +38,18 @@ resource "hcloud_firewall" "main" {
   }
 }
 
-# Workers: nothing inbound from the internet except ping.
+# Workers: ping, plus Minecraft for mc-router's hostPort on worker-1.
 resource "hcloud_firewall" "worker" {
   name   = "${var.project}-worker"
   labels = local.labels
+
+  rule {
+    description = "Minecraft (mc-router)"
+    direction   = "in"
+    protocol    = "tcp"
+    port        = "25565"
+    source_ips  = ["0.0.0.0/0", "::/0"]
+  }
 
   rule {
     description = "ICMP (ping, path MTU discovery)"
