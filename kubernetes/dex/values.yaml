@@ -93,3 +93,6 @@ config:
     refreshTokens:
       validIfNotUsedFor: 24h
       absoluteLifetime: 168h
+
+serviceMonitor:
+  enabled: true
