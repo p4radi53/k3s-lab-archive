@@ -184,6 +184,14 @@ jobs:
               -e 's/\$\${/${/g' \
               terraform/cloud-init/main.sh.tftpl > "$RUNNER_TEMP/main.sh"
           shellcheck -s bash "$RUNNER_TEMP/main.sh"
+      - name: worker.sh pins the k3s version of the system-upgrade Plans
+        run: |
+          plans=$(grep -oP '^\s+version: \Kv\S+' kubernetes/system-upgrade-plans/k3s.yaml | sort -u)
+          script=$(grep -oP '^K3S_VERSION=\K\S+' kubernetes/cluster-autoscaler/worker.sh)
+          if [ "$plans" != "$script" ]; then
+            echo "::error file=kubernetes/cluster-autoscaler/worker.sh::K3S_VERSION=$script, Plans: $plans"
+            exit 1
+          fi
       - name: Repo scripts
         run: shellcheck .github/rulesets/apply.sh kubernetes/cluster-autoscaler/worker.sh
 
