@@ -6,6 +6,7 @@ metadata:
   labels: {app: minecraft}
   annotations:
     mc-router.itzg.me/externalServerName: minecraft.lab.p4radi53.com
+    mc-router.itzg.me/autoScaleWaitTimeout: 5m
 spec:
   selector: {app: minecraft}
   ports:

@@ -12,9 +12,15 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: minecraft
+  ignoreDifferences:
+    - group: apps
+      kind: StatefulSet
+      name: minecraft
+      jsonPointers: [/spec/replicas]
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      - RespectIgnoreDifferences=true   # without it a sync resets replicas and wakes or stops the server

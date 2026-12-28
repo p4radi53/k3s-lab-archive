@@ -13,6 +13,17 @@ rules:
   - apiGroups: [""]
     resources: [services]
     verbs: [watch, list]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    verbs: [watch, list]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    resourceNames: [minecraft]
+    verbs: [patch]
+  - apiGroups: [apps]
+    resources: [statefulsets/scale]
+    resourceNames: [minecraft]
+    verbs: [get]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -59,11 +70,20 @@ spec:
                 fieldRef: {fieldPath: metadata.namespace}
             - {name: METRICS_BACKEND, value: prometheus}
             - {name: RECORD_LOGINS, value: "true"}
+            - {name: AUTO_SCALE_UP, value: "true"}
+            - {name: AUTO_SCALE_DOWN, value: "true"}
+            - {name: AUTO_SCALE_DOWN_AFTER, value: 10m}
+            - {name: AUTO_SCALE_ALLOW_DENY, value: /etc/mc-router/allow-deny.json}
+            - {name: AUTO_SCALE_WAKE_HOLD, value: 5m}   # keep at or below the Service's autoScaleWaitTimeout
+            - {name: AUTO_SCALE_WAKE_KICK_MESSAGE, value: "The server is still starting. Try again in a minute."}
+            - {name: AUTO_SCALE_ASLEEP_MOTD, value: "Asleep. Join to wake it, then give it a minute or two."}
           ports:
             - {name: minecraft, containerPort: 25565, hostPort: 25565}
             - {name: api, containerPort: 8080}
           readinessProbe:
             httpGet: {path: /routes, port: api}
+          volumeMounts:
+            - {name: players, mountPath: /etc/mc-router, readOnly: true}
           resources:
             requests: {cpu: 10m, memory: 32Mi}
             limits: {memory: 64Mi}
@@ -71,6 +91,11 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
+      volumes:
+        - name: players
+          secret:
+            secretName: minecraft-players
+            items: [{key: allow-deny.json, path: allow-deny.json}]
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

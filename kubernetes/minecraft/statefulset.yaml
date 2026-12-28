@@ -5,8 +5,7 @@ metadata:
   namespace: minecraft
   labels: {app: minecraft}
 spec:
-  replicas: 1
-  serviceName: minecraft
+  serviceName: minecraft   # must equal metadata.name, or mc-router never scales it
   selector:
     matchLabels: {app: minecraft}
   template:
