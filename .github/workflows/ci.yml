@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   terraform:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: terraform
@@ -29,7 +29,7 @@ jobs:
       - run: terraform validate
 
   ansible:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: ansible
@@ -46,7 +46,7 @@ jobs:
       - run: echo "ansible-lint disabled for now (TODO in ci.yml)"
 
   kubernetes:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       KUBECONFORM_VERSION: 0.8.0
       KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
@@ -138,7 +138,7 @@ jobs:
             | kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" -
 
   shell:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       SHELLCHECK_VERSION: 0.12.0
       SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
@@ -161,7 +161,7 @@ jobs:
         run: shellcheck .github/rulesets/apply.sh
 
   secrets:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       GITLEAKS_VERSION: 8.30.1
       GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
