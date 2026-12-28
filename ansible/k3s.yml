@@ -10,6 +10,11 @@
         name: k3s
         state: restarted
   tasks:
+    - name: Require the k3s agent token in the environment
+      ansible.builtin.assert:
+        that: lookup('ansible.builtin.env', 'K3S_AGENT_TOKEN') | length > 0
+        fail_msg: "Export K3S_AGENT_TOKEN (from ~/.env) before running."
+
     - name: K3s config directory
       ansible.builtin.file:
         path: /etc/rancher/k3s
@@ -54,6 +59,7 @@
           flannel-iface: enp7s0
           tls-san:
             - {{ inventory_hostname }}
+          agent-token: {{ lookup('ansible.builtin.env', 'K3S_AGENT_TOKEN') }}
           disable-cloud-controller: true
           disable:
             - servicelb
@@ -66,6 +72,7 @@
             - authentication-config={{ k3s_auth_config }}
           secrets-encryption: true
           write-kubeconfig-mode: "0600"
+      no_log: true
       notify: Restart k3s server
 
     - name: Download k3s install script (pinned to the k3s release)
@@ -93,10 +100,10 @@
       changed_when: false
       check_mode: false   # read-only; without this --check skips it and the until loop spins
 
-    - name: Read join token
+    - name: Read the agent join token (secure format, pins the cluster CA)
       ansible.builtin.slurp:
-        src: /var/lib/rancher/k3s/server/node-token
-      register: k3s_token_file
+        src: /var/lib/rancher/k3s/server/agent-token
+      register: k3s_agent_token
       no_log: true
 
     - name: Read admin kubeconfig
@@ -184,7 +191,7 @@
         mode: "0600"
         content: |
           server: https://{{ hostvars[k3s_server].private_ip }}:6443
-          token: {{ hostvars[k3s_server].k3s_token_file.content | b64decode | trim }}
+          token: {{ hostvars[k3s_server].k3s_agent_token.content | b64decode | trim }}
           node-ip: {{ private_ip }}
           flannel-iface: enp7s0
           node-label: {{ k3s_node_labels | default([]) | to_json }}
