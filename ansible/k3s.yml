@@ -178,48 +178,31 @@
   become: true
   vars:
     k3s_server: "{{ groups['k3s_main'][0] }}"
+    worker_script: "{{ playbook_dir }}/../kubernetes/cluster-autoscaler/worker.sh"
   tasks:
-    - name: K3s config directory
-      ansible.builtin.file:
-        path: /etc/rancher/k3s
-        state: directory
-        mode: "0755"
+    - name: Is k3s installed
+      ansible.builtin.stat:
+        path: /usr/local/bin/k3s
+      register: k3s_binary
 
-    - name: K3s agent config
-      ansible.builtin.copy:
-        dest: /etc/rancher/k3s/config.yaml
-        mode: "0600"
-        content: |
-          server: https://{{ hostvars[k3s_server].private_ip }}:6443
-          token: {{ hostvars[k3s_server].k3s_agent_token.content | b64decode | trim }}
-          node-ip: {{ private_ip }}
-          flannel-iface: enp7s0
-          node-label: {{ k3s_node_labels | default([]) | to_json }}
-          node-taint: {{ k3s_node_taints | default([]) | to_json }}
-          kubelet-arg:
-            - cloud-provider=external
-      no_log: true
+    # Installs only, like the server play: the system-upgrade Plans own the version afterwards.
+    - name: Build the node with the worker script (same as Cluster Autoscaler nodes)
+      when: not k3s_binary.stat.exists
+      block:
+        - name: Worker script with the agent token
+          ansible.builtin.copy:
+            dest: /root/k3s-worker.sh
+            mode: "0700"
+            content: >-
+              {{ lookup('ansible.builtin.file', worker_script)
+                 | replace('@@K3S_AGENT_TOKEN@@', hostvars[k3s_server].k3s_agent_token.content | b64decode | trim) }}
+          no_log: true
 
-    # The agent only reports "started" to systemd once the uninitialized taint is gone,
-    # i.e. after Hetzner's CCM runs. So install without starting, then start
-    # without waiting; otherwise the install script blocks forever.
-    - name: Download k3s install script (pinned to the k3s release)
-      ansible.builtin.get_url:
-        url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version | urlencode }}/install.sh"
-        dest: /usr/local/bin/k3s-install.sh
-        mode: "0755"
-
-    - name: Install k3s agent (pinned, not started)
-      ansible.builtin.command: /usr/local/bin/k3s-install.sh agent
-      environment:
-        INSTALL_K3S_VERSION: "{{ k3s_version }}"
-        INSTALL_K3S_SKIP_START: "true"
-      args:
-        creates: /usr/local/bin/k3s
-
-    - name: Start k3s agent (don't wait for ready)
-      ansible.builtin.systemd_service:
-        name: k3s-agent
-        enabled: true
-        state: started
-        no_block: true
+        - name: Run the worker script
+          ansible.builtin.command: /root/k3s-worker.sh
+          changed_when: true
+      always:
+        - name: Remove the worker script
+          ansible.builtin.file:
+            path: /root/k3s-worker.sh
+            state: absent
