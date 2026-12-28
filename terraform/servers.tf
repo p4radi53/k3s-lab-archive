@@ -9,8 +9,9 @@ resource "hcloud_placement_group" "nodes" {
 locals {
   nodes = {
     main = {
-      role       = "main"
-      private_ip = "10.0.1.10"
+      role        = "main"
+      server_type = "cx23"
+      private_ip  = "10.0.1.10"
       user_data = templatefile("${path.module}/cloud-init/main.sh.tftpl", {
         hostname           = "${var.project}-main"
         tailscale_version  = var.tailscale_version
@@ -18,8 +19,9 @@ locals {
       })
     }
     worker-1 = {
-      role       = "worker"
-      private_ip = "10.0.1.20"
+      role        = "worker"
+      server_type = "cx33"
+      private_ip  = "10.0.1.20"
       # No first-boot script: Hetzner sets the hostname; Ansible does the rest via main.
       user_data = null
     }
@@ -30,7 +32,7 @@ resource "hcloud_server" "node" {
   for_each = local.nodes
 
   name               = "${var.project}-${each.key}"
-  server_type        = var.server_type
+  server_type        = each.value.server_type
   image              = var.image
   location           = var.location
   placement_group_id = hcloud_placement_group.nodes.id

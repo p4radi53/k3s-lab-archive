@@ -21,8 +21,9 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 
 ## Platform
 
-- **Two Hetzner CX23 in fsn1.** Cheapest x86 that fits €12–18/month. Not Arm CAX (image issues,
-  out of stock). 4 GB per node shapes most other choices.
+- **Hetzner fsn1: main on a CX23, worker-1 on a CX33.** Cheapest x86 that fits €12–20/month. The
+  worker carries the observability stack, so it gets 8 GB; main stays at 4 GB, which shapes most
+  other choices there. Not Arm CAX (image issues, out of stock).
 - **Admin access only over Tailscale; 22 and 6443 never public.** Needs no inbound port. Not public
   SSH with fail2ban, nor a bastion.
 - **Firewalls attach by label.** Workers that Terraform never sees are covered from creation.

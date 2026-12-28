@@ -27,7 +27,7 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
   before every describe and push.
 - **Money and data:** before `terraform apply`/`destroy`, or anything that costs money or deletes
   data (PVCs, volumes, namespaces), show the `terraform plan` (or what goes) plus the expected
-  monthly cost, and wait for an explicit yes. Budget: €12–18/month.
+  monthly cost, and wait for an explicit yes. Budget: €12–20/month.
 - **Terraform state lives only in `/Users/p4radi53/repos/k8s`.** Never run Terraform (other than
   `fmt`/`validate` with `-backend=false`) from another workspace.
 - **Versions:** check current official docs (`ctx7` CLI) for versions and syntax; pin everything
@@ -72,8 +72,8 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 
 ## Cluster constraints
 
-- Two CX23 nodes (2 vCPU, 4 GB): `k3s-lab-main` (10.0.1.10: k3s server, Traefik, Argo CD,
-  cert-manager, CCM/CSI) and `k3s-lab-worker-1` (10.0.1.20). Keep requests/limits low.
+- `k3s-lab-main` (CX23, 2 vCPU, 4 GB; 10.0.1.10: k3s server, Traefik, Argo CD, cert-manager,
+  CCM/CSI) and `k3s-lab-worker-1` (CX33, 4 vCPU, 8 GB; 10.0.1.20). Keep requests/limits low.
 - Heavy observability (Prometheus, Alertmanager, Grafana, operator, Loki) is pinned to
   `k3s-lab-worker-1`.
 - k3s uses SQLite (no etcd) and runs scheduler/controller-manager/proxy in one process, so the

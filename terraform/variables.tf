@@ -22,11 +22,6 @@ variable "ssh_public_key_path" {
   default     = "~/.ssh/id_ed25519.pub"
 }
 
-variable "server_type" {
-  description = "Hetzner server type for all nodes (CX23: x86, 2 vCPU, 4 GB)."
-  type        = string
-  default     = "cx23"
-}
 
 variable "image" {
   description = "OS image for all nodes."

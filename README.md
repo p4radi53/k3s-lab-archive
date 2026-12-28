@@ -8,7 +8,7 @@ hands-on. Everything is rebuilt from this repo plus a few secrets in `~/.env`.
                             │ 80/443 only (Hetzner firewall)
                             ▼
  ┌──────────── Hetzner fsn1, private network 10.0.1.0/24 ────────────┐
- │  k3s-lab-main (CX23)                  k3s-lab-worker-1 (CX23)     │
+ │  k3s-lab-main (CX23)                  k3s-lab-worker-1 (CX33)     │
  │  k3s server · Traefik (hostPort)      monitoring · Loki · operator│
  │  Argo CD · cert-manager · CCM/CSI     demo app · traefik-internal │
  │                                       external-secrets            │
