@@ -90,6 +90,19 @@
     },
     {
       "customType": "regex",
+      "description": "k3s version in the worker script (CI fails if it differs from the Plans')",
+      "managerFilePatterns": [
+        "/^kubernetes/cluster-autoscaler/worker\\.sh$/"
+      ],
+      "matchStrings": [
+        "K3S_VERSION=(?<currentValue>v\\S+)"
+      ],
+      "depNameTemplate": "k3s-io/k3s",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\+k3s(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
       "description": "Minecraft server version (releases only, from Mojang's version manifest)",
       "managerFilePatterns": [
         "/^kubernetes/minecraft/statefulset\\.yaml$/"
