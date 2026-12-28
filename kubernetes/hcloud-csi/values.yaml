@@ -2,3 +2,6 @@ storageClasses:
   - name: hcloud-volumes
     defaultStorageClass: false
     reclaimPolicy: Delete
+  - name: hcloud-volumes-retain
+    defaultStorageClass: false
+    reclaimPolicy: Retain
