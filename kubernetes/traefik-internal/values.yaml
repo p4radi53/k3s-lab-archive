@@ -51,3 +51,5 @@ ingressRoute:
     enabled: true
     matchRule: Host(`traefik-internal.int.lab.p4radi53.com`)
     entryPoints: [websecure]
+    middlewares:
+      - name: oauth2-proxy
