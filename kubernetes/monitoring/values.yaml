@@ -36,6 +36,8 @@ prometheus:
   ingress:
     enabled: true
     ingressClassName: traefik-internal
+    annotations:
+      traefik.ingress.kubernetes.io/router.middlewares: monitoring-oauth2-proxy@kubernetescrd
     hosts: [prometheus.int.lab.p4radi53.com]
     paths: [/]
     pathType: Prefix
@@ -147,6 +149,8 @@ alertmanager:
   ingress:
     enabled: true
     ingressClassName: traefik-internal
+    annotations:
+      traefik.ingress.kubernetes.io/router.middlewares: monitoring-oauth2-proxy@kubernetescrd
     hosts: [alertmanager.int.lab.p4radi53.com]
     paths: [/]
     pathType: Prefix

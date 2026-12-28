@@ -1,0 +1,26 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: oauth2-proxy
+  namespace: oauth2-proxy
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: oauth2-proxy
+    creationPolicy: Orphan
+    template:
+      engineVersion: v2
+      data:
+        client-id: oauth2-proxy
+        client-secret: "{{ .clientSecret }}"
+        cookie-secret: "{{ .cookieSecret }}"
+  data:
+    - secretKey: clientSecret
+      remoteRef:
+        key: dex-oauth2-proxy-oauth-client-secret
+    - secretKey: cookieSecret
+      remoteRef:
+        key: oauth2-proxy-cookie-secret

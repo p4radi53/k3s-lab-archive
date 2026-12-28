@@ -25,6 +25,8 @@ envVars:
     valueFrom: {secretKeyRef: {name: dex-clients, key: grafana}}
   - name: ARGOCD_CLIENT_SECRET
     valueFrom: {secretKeyRef: {name: dex-clients, key: argocd}}
+  - name: OAUTH2_PROXY_CLIENT_SECRET
+    valueFrom: {secretKeyRef: {name: dex-clients, key: oauth2-proxy}}
 
 ingress:
   enabled: true
@@ -74,6 +76,11 @@ config:
       secretEnv: ARGOCD_CLIENT_SECRET
       redirectURIs:
         - https://argocd.int.lab.p4radi53.com/auth/callback
+    - id: oauth2-proxy
+      name: Prometheus and Alertmanager
+      secretEnv: OAUTH2_PROXY_CLIENT_SECRET
+      redirectURIs:
+        - https://auth.int.lab.p4radi53.com/oauth2/callback
     - id: kubelogin
       name: kubectl
       public: true

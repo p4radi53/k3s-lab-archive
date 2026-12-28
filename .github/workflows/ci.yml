@@ -113,6 +113,12 @@ jobs:
           helm template dex dex/dex --version 0.26.0 -n dex \
             -f kubernetes/dex/values.yaml \
             | kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" -
+      - name: oauth2-proxy chart with our values
+        run: |
+          helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests
+          helm template oauth2-proxy oauth2-proxy/oauth2-proxy --version 10.7.4 -n oauth2-proxy \
+            -f kubernetes/oauth2-proxy/values.yaml \
+            | kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: external-secrets chart with our values
         run: |
           helm repo add external-secrets https://charts.external-secrets.io

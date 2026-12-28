@@ -18,3 +18,6 @@ spec:
     - secretKey: argocd
       remoteRef:
         key: dex-argocd-oauth-client-secret
+    - secretKey: oauth2-proxy
+      remoteRef:
+        key: dex-oauth2-proxy-oauth-client-secret

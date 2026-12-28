@@ -1,0 +1,38 @@
+config:
+  existingSecret: oauth2-proxy
+  emailDomains: ["*"]
+  upstreams: ["static://202"]
+
+extraArgs:
+  provider: oidc
+  oidc-issuer-url: https://dex.int.lab.p4radi53.com
+  redirect-url: https://auth.int.lab.p4radi53.com/oauth2/callback
+  scope: openid email profile groups offline_access
+  code-challenge-method: S256
+  allowed-group: p4radi53-lab:k3s-lab-admin
+  cookie-domain: .int.lab.p4radi53.com
+  whitelist-domain: .int.lab.p4radi53.com
+  cookie-refresh: 30m
+  reverse-proxy: true
+  skip-provider-button: true
+
+ingress:
+  enabled: true
+  className: traefik-internal
+  path: /oauth2
+  pathType: Prefix
+  hosts: [auth.int.lab.p4radi53.com]
+
+nodeSelector:
+  kubernetes.io/hostname: k3s-lab-worker-1
+
+resources:
+  requests: {cpu: 10m, memory: 24Mi}
+  limits: {memory: 64Mi}
+
+podDisruptionBudget:
+  enabled: false
+
+metrics:
+  serviceMonitor:
+    enabled: true
