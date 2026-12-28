@@ -21,9 +21,13 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 
 ## Platform
 
-- **Hetzner fsn1: main on a CX23, worker-1 on a CX33.** Cheapest x86 that fits €12–20/month. The
-  worker carries the observability stack, so it gets 8 GB; main stays at 4 GB, which shapes most
-  other choices there. Not Arm CAX (image issues, out of stock).
+- **Hetzner fsn1: main on a CX23, worker-1 on a CX33, worker-2 on a CX23.** Cheapest x86 that
+  fits €12–25/month. worker-1 carries the platform and observability, so it gets 8 GB; main stays
+  at 4 GB, which shapes most other choices there. Not Arm CAX (image issues, out of stock).
+- **Minecraft gets its own node, tainted `workload=minecraft`.** The game's tick loop is
+  single-threaded and lags when a neighbour takes the CPU or memory; a Prometheus or Argo CD spike
+  on worker-1 would be felt by players. Not worker-1 (shared with observability), nor a bigger
+  worker-1 (same noisy neighbours, more per month).
 - **Admin access only over Tailscale; 22 and 6443 never public.** Needs no inbound port. Not public
   SSH with fail2ban, nor a bastion.
 - **Firewalls attach by label.** Workers that Terraform never sees are covered from creation.

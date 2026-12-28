@@ -187,6 +187,8 @@
           token: {{ hostvars[k3s_server].k3s_token_file.content | b64decode | trim }}
           node-ip: {{ private_ip }}
           flannel-iface: enp7s0
+          node-label: {{ k3s_node_labels | default([]) | to_json }}
+          node-taint: {{ k3s_node_taints | default([]) | to_json }}
           kubelet-arg:
             - cloud-provider=external
       no_log: true

@@ -1,18 +1,19 @@
 # k3s-lab
 
-A two-node k3s cluster on Hetzner Cloud (Terraform → Ansible → Argo CD), built to learn DevOps
+A three-node k3s cluster on Hetzner Cloud (Terraform → Ansible → Argo CD), built to learn DevOps
 hands-on. Everything is rebuilt from this repo plus a few secrets in `~/.env`.
 
 ```
                          internet
                             │ 80/443 only (Hetzner firewall)
                             ▼
- ┌──────────── Hetzner fsn1, private network 10.0.1.0/24 ────────────┐
- │  k3s-lab-main (CX23)                  k3s-lab-worker-1 (CX33)     │
- │  k3s server · Traefik (hostPort)      monitoring · Loki · operator│
- │  Argo CD · cert-manager · CCM/CSI     demo app · traefik-internal │
- │                                       external-secrets            │
- └───────────────▲───────────────────────────────▲──────────────────┘
+ ┌───────────────── Hetzner fsn1, private network 10.0.1.0/24 ─────────────────┐
+ │  k3s-lab-main (CX23)   k3s-lab-worker-1 (CX33)       k3s-lab-worker-2 (CX23)│
+ │  k3s server · CCM      Argo CD · cert-manager        Minecraft only         │
+ │  Traefik (hostPort)    monitoring · Loki · CSI       workload=minecraft     │
+ │                        demo app · traefik-internal                          │
+ │                        external-secrets                                     │
+ └───────────────▲─────────────────────────────────▲───────────────────────────┘
                  │ Tailscale (admin: SSH, kubectl)│ Tailscale (*.int.lab → traefik-internal)
                  └────────────── your Mac ────────┘
 ```
@@ -137,7 +138,7 @@ Not run yet. Terraform runs only from `/Users/p4radi53/repos/k8s` (state lives t
 3. Tailscale admin console: remove the `k3s-lab-main`, `k3s-lab-operator` and `k3s-lab-ingress-int`
    devices; create a new one-off auth key tagged `tag:k3s`.
 4. `terraform apply`; then point the `*.lab` Cloudflare record at main's new IP.
-5. `ssh-keygen -R k3s-lab-main; ssh-keygen -R 10.0.1.20`.
+5. `ssh-keygen -R k3s-lab-main; ssh-keygen -R 10.0.1.20; ssh-keygen -R 10.0.1.30`.
 6. From `ansible/`: `harden.yml -e ansible_user=root`, `preflight.yml`, `k3s.yml`, `bootstrap.yml`.
    If preflight finds no private IP, `terraform apply -replace='hcloud_server.node["<name>"]'`.
 7. Point `*.int.lab` at traefik-internal's new tailnet IP

@@ -18,3 +18,9 @@ all:
         k3s-lab-worker-1:
           ansible_host: 10.0.1.20
           private_ip: 10.0.1.20
+        k3s-lab-worker-2:
+          ansible_host: 10.0.1.30
+          private_ip: 10.0.1.30
+          # Applied only when the node registers; on a live node use kubectl.
+          k3s_node_labels: [workload=minecraft]
+          k3s_node_taints: ["workload=minecraft:NoSchedule"]

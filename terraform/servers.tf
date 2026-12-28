@@ -25,6 +25,12 @@ locals {
       # No first-boot script: Hetzner sets the hostname; Ansible does the rest via main.
       user_data = null
     }
+    worker-2 = {
+      role        = "worker"
+      server_type = "cx23"
+      private_ip  = "10.0.1.30"
+      user_data   = null
+    }
   }
 }
 
