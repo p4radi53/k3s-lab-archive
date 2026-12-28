@@ -21,6 +21,7 @@ export default {
         "external-secrets",
         "hcloud",
         "k3s",
+        "kyverno",
         "loki",
         "minecraft",
         "monitoring",
