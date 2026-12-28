@@ -41,9 +41,9 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   on every wake), nor a Packer image (a pipeline, stale snapshots).
 - **Workers join with an agent token, not the server token.** The token sits in Cluster Autoscaler's
   Secret and in every node's user-data; the agent token can only join agents, the server token
-  unlocks the cluster CA keys. Minecraft pods can't reach the metadata service that serves the
-  user-data. Not the server token (a leak loses the cluster), nor expiring bootstrap tokens (Cluster
-  Autoscaler's config is static).
+  unlocks the cluster CA keys. Pods can't reach the metadata service that serves the user-data
+  (only hcloud CSI and CCM need it). Not the server token (a leak loses the cluster), nor
+  expiring bootstrap tokens (Cluster Autoscaler's config is static).
 - **Admin access only over Tailscale; 22 and 6443 never public.** Needs no inbound port. Not public
   SSH with fail2ban, nor a bastion.
 - **Firewalls attach by label.** Workers that Terraform never sees are covered from creation.
