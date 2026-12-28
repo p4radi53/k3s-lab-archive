@@ -171,6 +171,7 @@
                 params:
                   server.insecure: true
                 cm:
+                  admin.enabled: false
                   oidc.config: |
                     name: GitHub (Dex)
                     issuer: https://dex.int.lab.p4radi53.com

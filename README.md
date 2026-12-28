@@ -52,8 +52,7 @@ When Dex, GitHub or Bitwarden is down (still needs Tailscale):
   `system:masters`, about a year). Refresh after a rebuild or before it expires:
   `ansible-playbook k3s.yml --limit k3s_main --tags break-glass`.
 - **Grafana:** user `grafana-admin`, password from the `monitoring/grafana-admin` Secret.
-- **Argo CD:** kubectl does everything; until the local admin is disabled, its password is in
-  `argocd/argocd-initial-admin-secret`.
+- **Argo CD:** no local admin; use the break-glass kubectl on its Applications.
 - **Turn off OIDC for kubectl:** remove the `kube-apiserver-arg` line from
   `/etc/rancher/k3s/config.yaml` on main and `systemctl restart k3s`.
 
