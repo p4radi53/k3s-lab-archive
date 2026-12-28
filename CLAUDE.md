@@ -34,8 +34,15 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
   (charts, images, k3s, actions by SHA, downloads by version + SHA256).
 - **VCS:** use `jj`, never `git`. Commit/push only when the user asks. Commit trailer:
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- **Commit messages and PR titles: Conventional Commits**, checked by the `commits` workflow
+  (`.github/commitlint/commitlint.config.mjs`). `<type>(<scope>): <subject>`, max 72 chars.
+  Types: `feat` `fix` `perf` `refactor` `docs` `chore` `ci` `build` `test` `style` `revert`.
+  The scope must be in the config's `scope-enum` (add one there if a new area needs it). Subject:
+  lowercase, imperative, no final period (`feat(backups): add daily Velero backups to R2`, not
+  `feat(backups): Velero daily backups`). One change per commit: if the subject needs "+" or
+  "and" for two things, split it. The body says why, wrapped at 100.
 - **Never push to `main`; open a PR.** The `main` ruleset (`.github/rulesets/main.json`) rejects
-  direct pushes and needs the 5 CI checks green; nobody bypasses it except the `app.yml` bot.
+  direct pushes and needs the 6 CI checks green; nobody bypasses it except the `app.yml` bot.
   Never merge a PR yourself (`gh pr merge`, auto-merge): the user merges. Changing the ruleset =
   edit the JSON in a PR, then the user runs `.github/rulesets/apply.sh`.
 - **Privacy:** don't send the user's personal details (email etc.) to external services. The
@@ -53,7 +60,8 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 | `kubernetes/argocd/` | One Argo CD Application per file; the `root` app syncs this folder |
 | `kubernetes/<app>/` | Helm `values.yaml` or plain manifests referenced by those Applications |
 | `app/` | Demo FastAPI app (image to `ghcr.io/p4radi53/k3s-lab-demo`) |
-| `.github/workflows/` | `ci.yml` static checks; `app.yml` builds the demo image and bumps its tag |
+| `.github/workflows/` | `ci.yml` static checks; `commits.yml` lints commits + PR title; `app.yml` builds the demo image and bumps its tag |
+| `.github/commitlint/` | commitlint config (allowed scopes) and its pinned npm packages |
 | `.github/rulesets/` | `main` ruleset as JSON + `apply.sh` (run by the user after the PR merges) |
 | `README.md` | Diagram, kubectl, break-glass, rebuild |
 | `docs/decisions.md` | Why things are the way they are |
@@ -105,6 +113,9 @@ find kubernetes -name '*.yaml' ! -name 'values.yaml' -print0 \
 helm template kps prometheus-community/kube-prometheus-stack --version 96.9.4 -n monitoring \
   -f kubernetes/monitoring/values.yaml \
   | kubeconform -strict -summary -skip CustomResourceDefinition -schema-location default -schema-location "$CRD" -
+# Commit messages (repo root)
+npm ci --prefix .github/commitlint --ignore-scripts
+printf '%s' 'fix(k3s): ...' | npx --prefix .github/commitlint commitlint --config .github/commitlint/commitlint.config.mjs
 # Secrets in history
 gitleaks git --no-banner --redact --exit-code 1 .
 ```
