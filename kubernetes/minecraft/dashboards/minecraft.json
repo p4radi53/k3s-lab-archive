@@ -1,0 +1,807 @@
+{
+  "id": null,
+  "uid": "minecraft",
+  "title": "Minecraft",
+  "tags": ["minecraft"],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "time": {"from": "now-24h", "to": "now"},
+  "schemaVersion": 41,
+  "templating": {"list": []},
+  "annotations": {"list": []},
+  "links": [
+    {
+      "title": "Pod resources",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/6581e46e4e5c7ba40a07646395ef7b23?var-namespace=minecraft&var-pod=minecraft-0",
+      "keepTime": true
+    },
+    {
+      "title": "worker-2 node",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/7d57716318ee0dddbac5a7f451fb7753?var-instance=10.0.1.30:9100",
+      "keepTime": true
+    },
+    {
+      "title": "World volume",
+      "type": "link",
+      "icon": "dashboard",
+      "url": "/d/919b92a8e8041bd567af9edab12c840c?var-namespace=minecraft&var-volume=data-minecraft-0",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Healthy",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 0, "w": 4, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]},
+          "color": {"mode": "thresholds"},
+          "mappings": [{"type": "value", "options": {"0": {"text": "Down"}, "1": {"text": "Up"}}}]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max(minecraft_status_healthy{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"monitor\"})",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Players",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 4, "y": 0, "w": 4, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]},
+          "color": {"mode": "thresholds"}
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max(minecraft_status_players_online_count{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"monitor\"})",
+          "legendFormat": "online",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max(minecraft_status_players_max_count{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"monitor\"})",
+          "legendFormat": "max",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Uptime",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 8, "y": 0, "w": 4, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]},
+          "color": {"mode": "thresholds"},
+          "unit": "dtdurations"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "time() - max(container_start_time_seconds{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"minecraft\"})",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Restarts (24h)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 0, "w": 4, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 1}]},
+          "color": {"mode": "thresholds"},
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"minecraft\"}[24h]))",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Ping",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 16, "y": 0, "w": 4, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "green", "value": null}, {"color": "orange", "value": 0.1}]
+          },
+          "color": {"mode": "thresholds"},
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max(minecraft_status_response_time_seconds{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"monitor\"})",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Version",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 20, "y": 0, "w": 4, "h": 4},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]},
+          "color": {"mode": "thresholds"}
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "name",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max by (server_version) (minecraft_status_healthy{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"monitor\"})",
+          "legendFormat": "{{server_version}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "Players",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 4, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Players online",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 5, "w": 12, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": false},
+          "color": {"mode": "palette-classic"},
+          "unit": "none",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max(minecraft_status_players_online_count{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"monitor\"})",
+          "legendFormat": "online"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "logs",
+      "title": "Joins and leaves",
+      "datasource": {"type": "loki", "uid": "loki"},
+      "gridPos": {"x": 12, "y": 5, "w": 12, "h": 8},
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "loki", "uid": "loki"},
+          "expr": "{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"minecraft\"} |~ \"joined the game|left the game\"",
+          "queryType": "range"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Router connections",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 13, "w": 6, "h": 7},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": false},
+          "color": {"mode": "palette-classic"},
+          "unit": "none",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum(mc_router_active_connections{namespace=\"minecraft\",container=\"mc-router\"})",
+          "legendFormat": "connections"
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum(mc_router_server_active_player{namespace=\"minecraft\",container=\"mc-router\"})",
+          "legendFormat": "players"
+        }
+      ],
+      "description": "Open connections through mc-router (including server-list pings) and logged-in players."
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Router logins",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 6, "y": 13, "w": 6, "h": 7},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {"mode": "normal", "group": "A"}
+          },
+          "color": {"mode": "palette-classic"},
+          "unit": "none",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum by (player_name) (increase(mc_router_server_logins{namespace=\"minecraft\",container=\"mc-router\"}[$__interval]))",
+          "legendFormat": "{{player_name}}"
+        }
+      ],
+      "interval": "1h"
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Router errors",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 13, "w": 6, "h": 7},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": false},
+          "color": {"mode": "palette-classic"},
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum by (type) (rate(mc_router_errors{namespace=\"minecraft\",container=\"mc-router\"}[$__rate_interval]))",
+          "legendFormat": "{{type}}"
+        }
+      ],
+      "description": "Mostly scanners and bad handshakes on the public port."
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Router traffic",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 18, "y": 13, "w": 6, "h": 7},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": false},
+          "color": {"mode": "palette-classic"},
+          "unit": "Bps",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum(rate(mc_router_bytes{namespace=\"minecraft\",container=\"mc-router\"}[$__rate_interval]))",
+          "legendFormat": "bytes"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "row",
+      "title": "Resources",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 20, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Server CPU",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 21, "w": 8, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": false},
+          "color": {"mode": "palette-classic"},
+          "unit": "cores",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "request"},
+            "properties": [
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [10, 10]}},
+              {"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"minecraft\"}[$__rate_interval]))",
+          "legendFormat": "usage"
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max(kube_pod_container_resource_requests{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"minecraft\",resource=\"cpu\"})",
+          "legendFormat": "request"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Server memory",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 8, "y": 21, "w": 8, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": false},
+          "color": {"mode": "palette-classic"},
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "limit"},
+            "properties": [
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [10, 10]}},
+              {"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum(container_memory_working_set_bytes{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"minecraft\"})",
+          "legendFormat": "working set"
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max(kube_pod_container_resource_limits{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"minecraft\",resource=\"memory\"})",
+          "legendFormat": "limit"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "OOM kills (24h)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 16, "y": 21, "w": 3, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]},
+          "color": {"mode": "thresholds"},
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum(increase(container_oom_events_total{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"\",image=\"\"}[24h]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "description": "Counted on the pod cgroup, which outlives container restarts."
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Sidecars",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 19, "y": 21, "w": 5, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": false},
+          "color": {"mode": "palette-classic"},
+          "unit": "cores",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byRegexp", "options": ".* memory"},
+            "properties": [{"id": "unit", "value": "bytes"}, {"id": "custom.axisPlacement", "value": "right"}]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum by (container) (rate(container_cpu_usage_seconds_total{namespace=\"minecraft\",pod=\"minecraft-0\",container=~\"backup|monitor\"}[$__rate_interval]))",
+          "legendFormat": "{{container}} cpu"
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum by (container) (container_memory_working_set_bytes{namespace=\"minecraft\",pod=\"minecraft-0\",container=~\"backup|monitor\"})",
+          "legendFormat": "{{container}} memory"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": "row",
+      "title": "Node and storage",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 29, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 20,
+      "type": "timeseries",
+      "title": "worker-2 CPU",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 30, "w": 12, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": false},
+          "color": {"mode": "palette-classic"},
+          "unit": "percentunit",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "1 - avg(rate(node_cpu_seconds_total{instance=\"10.0.1.30:9100\",mode=\"idle\"}[$__rate_interval]))",
+          "legendFormat": "busy"
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum(rate(node_pressure_cpu_waiting_seconds_total{instance=\"10.0.1.30:9100\"}[$__rate_interval]))",
+          "legendFormat": "pressure"
+        }
+      ],
+      "description": "Pressure: share of time at least one task waited for a CPU."
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "World volume",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 30, "w": 12, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineWidth": 1, "showPoints": "never", "spanNulls": false},
+          "color": {"mode": "palette-classic"},
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {"id": "byName", "options": "capacity"},
+            "properties": [
+              {"id": "custom.fillOpacity", "value": 0},
+              {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [10, 10]}},
+              {"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "none"}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max(kubelet_volume_stats_used_bytes{namespace=\"minecraft\",persistentvolumeclaim=\"data-minecraft-0\"})",
+          "legendFormat": "used"
+        },
+        {
+          "refId": "B",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "max(kubelet_volume_stats_capacity_bytes{namespace=\"minecraft\",persistentvolumeclaim=\"data-minecraft-0\"})",
+          "legendFormat": "capacity"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "row",
+      "title": "Backups",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 38, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "Backups started (24h)",
+      "datasource": {"type": "loki", "uid": "loki"},
+      "gridPos": {"x": 0, "y": 39, "w": 4, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 1}, {"color": "green", "value": 4}]
+          },
+          "color": {"mode": "thresholds"},
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "loki", "uid": "loki"},
+          "expr": "sum(count_over_time({namespace=\"minecraft\",pod=\"minecraft-0\",container=\"backup\"} |= \"Backing up content\" [24h])) or vector(0)",
+          "queryType": "instant"
+        }
+      ],
+      "description": "One every 6h, so 4 a day."
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "Backup failures (24h)",
+      "datasource": {"type": "loki", "uid": "loki"},
+      "gridPos": {"x": 4, "y": 39, "w": 4, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]},
+          "color": {"mode": "thresholds"},
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false},
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "loki", "uid": "loki"},
+          "expr": "sum(count_over_time({namespace=\"minecraft\",pod=\"minecraft-0\",container=\"backup\"} |~ \"Backup failed\" [24h])) or vector(0)",
+          "queryType": "instant"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "logs",
+      "title": "Backup log",
+      "datasource": {"type": "loki", "uid": "loki"},
+      "gridPos": {"x": 8, "y": 39, "w": 16, "h": 8},
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "loki", "uid": "loki"},
+          "expr": "{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"backup\"}",
+          "queryType": "range"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": "row",
+      "title": "Server warnings and errors",
+      "collapsed": true,
+      "gridPos": {"x": 0, "y": 47, "w": 24, "h": 1},
+      "panels": [
+        {
+          "id": 26,
+          "type": "logs",
+          "title": "Server warnings and errors",
+          "datasource": {"type": "loki", "uid": "loki"},
+          "gridPos": {"x": 0, "y": 48, "w": 24, "h": 10},
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending",
+            "enableLogDetails": true,
+            "dedupStrategy": "none"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {"type": "loki", "uid": "loki"},
+              "expr": "{namespace=\"minecraft\",pod=\"minecraft-0\",container=\"minecraft\"} |~ \"/(WARN|ERROR)\\\\]|Exception\"",
+              "queryType": "range"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
