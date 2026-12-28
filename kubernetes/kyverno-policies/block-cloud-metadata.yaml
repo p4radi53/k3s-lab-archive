@@ -60,3 +60,40 @@ spec:
         - ipBlock:
             cidr: 0.0.0.0/0
             except: [169.254.169.254/32]
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: protect-cloud-metadata-block
+spec:
+  validationActions: [Audit]
+  failurePolicy: Fail
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system]
+    resourceRules:
+      - apiGroups: ["networking.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["networkpolicies"]
+  variables:
+    - name: metadataIP
+      expression: ip('169.254.169.254')
+  validations:
+    - expression: >-
+        object.spec.?egress.orValue([]).all(r, r.?to.orValue([]).size() > 0 &&
+        r.to.all(p, !has(p.ipBlock) ||
+        !cidr(p.ipBlock.cidr).containsIP(variables.metadataIP) ||
+        p.ipBlock.?except.orValue([]).exists(e, cidr(e).containsIP(variables.metadataIP))))
+      message: >-
+        egress rules must not reach 169.254.169.254: list destinations in 'to', and add
+        169.254.169.254/32 to 'except' of any ipBlock that contains it
