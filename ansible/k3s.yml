@@ -57,6 +57,9 @@
           disable-cloud-controller: true
           disable:
             - servicelb
+          # Applied only when the node registers; on a live node use kubectl taint.
+          node-taint:
+            - CriticalAddonsOnly=true:NoSchedule
           kubelet-arg:
             - cloud-provider=external
           kube-apiserver-arg:

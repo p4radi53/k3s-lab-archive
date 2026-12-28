@@ -27,6 +27,9 @@ extraEnvVars:
     valueFrom:
       secretKeyRef: {name: kured-notify, key: notify-url}
 
+tolerations:
+  - operator: Exists
+
 resources:
   requests: {cpu: 5m, memory: 16Mi}
   limits: {memory: 48Mi}

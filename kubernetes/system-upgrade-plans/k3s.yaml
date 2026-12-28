@@ -12,6 +12,8 @@ spec:
   nodeSelector:
     matchExpressions:
       - {key: node-role.kubernetes.io/control-plane, operator: In, values: ["true"]}
+  tolerations:
+    - {key: CriticalAddonsOnly, operator: Exists}
   serviceAccountName: system-upgrade
   upgrade:
     image: rancher/k3s-upgrade:v1.37.4-k3s1@sha256:a7c80f64b48fe9286df409b908b9fda5e321781f50bf6d03c0b4b203efb2a1f0

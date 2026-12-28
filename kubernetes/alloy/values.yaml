@@ -1,5 +1,7 @@
 controller:
   type: daemonset
+  tolerations:
+    - operator: Exists
 
 alloy:
   enableReporting: false

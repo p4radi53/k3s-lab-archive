@@ -39,9 +39,14 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 - **kured reboots after unattended-upgrades, 03:00–05:00 Berlin, one node at a time, not while
   alerts fire.** Accepted: rebooting main takes the API and public Traefik down for a few minutes.
   Not unattended-upgrades' own reboots (no lock, both nodes at once), nor reboots by hand (forgotten).
+- **Main is tainted `CriticalAddonsOnly`: only Traefik, the CCM, k3s's own add-ons and node
+  DaemonSets run there.** Unpinned pods (Argo CD) landed on main and ran it out of memory, because
+  the scheduler counts requests, not use. Not a `nodeSelector` per app (one forgotten pin is enough),
+  nor `NoExecute` (evicts DaemonSets that don't tolerate it). Accepted: when the worker is down,
+  nothing moves to main.
 - **k3s upgrades and kured reboots cordon but don't drain.** Pinned pods can't move off the worker,
-  the rest would pile onto main (~76% RAM); a k3s restart keeps containers running and shutdown
-  sends them SIGTERM. Not a full drain, nor PDBs (single replicas).
+  and the rest can't move to main; a k3s restart keeps containers running and shutdown sends them
+  SIGTERM. Not a full drain, nor PDBs (single replicas).
 - **kured and the upgrade Jobs run privileged in `privileged` PodSecurity namespaces.** Rebooting
   and swapping the k3s binary need the host. Not reboots over SSH from outside (keys off-cluster).
 - **CI runs static checks only.** No cluster credentials in GitHub.
