@@ -53,6 +53,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   SIGTERM. Not a full drain, nor PDBs (single replicas).
 - **kured and the upgrade Jobs run privileged in `privileged` PodSecurity namespaces.** Rebooting
   and swapping the k3s binary need the host. Not reboots over SSH from outside (keys off-cluster).
+- **NetworkPolicies with k3s's built-in enforcer: default-deny ingress per platform namespace,
+  pods inside it trust each other.** In-cluster callers skip the UIs' login, so the network guards
+  Prometheus, Alertmanager and Loki. kube-system and tailscale stay open (CoreDNS, hostPort,
+  WireGuard). Not Cilium or Calico cluster-wide tiers (CNI swap means a rebuild, more RAM), nor
+  per-pod rules inside a namespace (brittle, little gain).
 - **CI runs static checks only.** No cluster credentials in GitHub.
 - **jj, one workspace per agent.** jj snapshots the working copy, so two agents in one folder would
   mix their changes.

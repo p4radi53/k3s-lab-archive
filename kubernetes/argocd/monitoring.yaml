@@ -16,6 +16,9 @@ spec:
     - repoURL: https://github.com/p4radi53/k3s-lab.git
       targetRevision: main
       ref: values
+    - repoURL: https://github.com/p4radi53/k3s-lab.git
+      targetRevision: main
+      path: kubernetes/monitoring/manifests
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
