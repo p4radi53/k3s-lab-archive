@@ -3,7 +3,7 @@ kind: ValidatingPolicy
 metadata:
   name: pod-security-baseline
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Fail
   autogen:
     validatingAdmissionPolicy:

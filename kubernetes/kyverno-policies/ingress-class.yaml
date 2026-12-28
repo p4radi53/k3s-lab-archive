@@ -3,7 +3,7 @@ kind: ValidatingPolicy
 metadata:
   name: ingress-class
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Fail
   autogen:
     validatingAdmissionPolicy:
