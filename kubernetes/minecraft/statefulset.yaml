@@ -17,7 +17,7 @@ spec:
       tolerations:
         - {key: workload, operator: Equal, value: minecraft, effect: NoSchedule}
       automountServiceAccountToken: false
-      terminationGracePeriodSeconds: 120
+      terminationGracePeriodSeconds: 300
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -42,6 +42,10 @@ spec:
             - {name: RCON_PASSWORD_FILE, value: /run/secrets/minecraft/rcon-password}
           ports:
             - {name: minecraft, containerPort: 25565}
+          lifecycle:
+            preStop:
+              exec:
+                command: [sh, -c, 'i=0; while [ ! -e /backups/.final-done ] && [ $i -lt 120 ]; do sleep 2; i=$((i+1)); done']
           startupProbe:
             exec: {command: [mc-health]}
             periodSeconds: 10
@@ -62,12 +66,14 @@ spec:
           volumeMounts:
             - {name: data, mountPath: /data}
             - {name: secrets, mountPath: /run/secrets/minecraft, readOnly: true}
+            - {name: staging, mountPath: /backups, readOnly: true}
         - name: backup
           image: itzg/mc-backup:2026.12.4@sha256:afd3af84dc7a9b7095687d2403898837088601f737323bbf10e0864ea3aa12b3
           env:
             - {name: BACKUP_METHOD, value: rclone}
             - {name: BACKUP_INTERVAL, value: 6h}
             - {name: INITIAL_DELAY, value: 5m}
+            - {name: PAUSE_IF_NO_PLAYERS, value: "true"}
             - {name: PRUNE_BACKUPS_DAYS, value: "7"}
             - {name: RCON_HOST, value: localhost}
             - {name: RCON_PASSWORD_FILE, value: /run/secrets/minecraft/rcon-password}
@@ -79,6 +85,10 @@ spec:
             - {name: RCLONE_CONFIG_R2_NO_CHECK_BUCKET, value: "true"}   # else rclone tries to create the bucket, which the key may not be allowed to
           envFrom:
             - secretRef: {name: minecraft-backup}
+          lifecycle:
+            preStop:
+              exec:
+                command: [sh, -c, 'backup now >/proc/1/fd/1 2>&1; touch /backups/.final-done']   # minecraft waits for this file before it stops; hook output reaches the logs (and the backup alerts) only through PID 1
           resources:
             requests: {cpu: 20m, memory: 64Mi}
             limits: {memory: 512Mi}
