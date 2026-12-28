@@ -80,13 +80,13 @@ jobs:
       - name: kube-prometheus-stack chart with our values
         run: |
           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-          helm template kps prometheus-community/kube-prometheus-stack --version 96.9.4 -n monitoring \
+          helm template kps prometheus-community/kube-prometheus-stack --version 96.9.5 -n monitoring \
             -f kubernetes/monitoring/values.yaml \
             | kubeconform -strict -summary -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: loki chart with our values
         run: |
           helm repo add grafana-community https://grafana-community.github.io/helm-charts
-          helm template loki grafana-community/loki --version 22.6.0 -n monitoring \
+          helm template loki grafana-community/loki --version 22.6.1 -n monitoring \
             -f kubernetes/loki/values.yaml \
             | kubeconform -strict -summary -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: alloy chart with our values
@@ -104,7 +104,7 @@ jobs:
       - name: traefik-internal chart with our values
         run: |
           helm repo add traefik https://traefik.github.io/charts
-          helm template traefik-internal traefik/traefik --version 43.3.1 -n traefik-internal --skip-crds \
+          helm template traefik-internal traefik/traefik --version 43.4.0 -n traefik-internal --skip-crds \
             -f kubernetes/traefik-internal/values.yaml \
             | kubeconform -strict -summary -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: dex chart with our values

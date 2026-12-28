@@ -4,7 +4,7 @@
   vars:
     hcloud_network: k3s-lab
     ccm_chart_version: 1.39.3
-    argocd_chart_version: 10.20.13
+    argocd_chart_version: 10.20.14
     git_repo: https://github.com/p4radi53/k3s-lab.git
     manifests_dir: /var/lib/rancher/k3s/server/manifests
   tasks:
