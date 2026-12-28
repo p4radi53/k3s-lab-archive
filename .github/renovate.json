@@ -137,10 +137,13 @@
     {
       "matchManagers": [
         "argocd",
-        "custom.regex"
+        "custom.regex",
+        "helm-values",
+        "kubernetes"
       ],
       "matchFileNames": [
-        "kubernetes/argocd/**",
+        "kubernetes/**",
+        "ansible/bootstrap.yml",
         ".github/workflows/ci.yml"
       ],
       "matchDatasources": [
