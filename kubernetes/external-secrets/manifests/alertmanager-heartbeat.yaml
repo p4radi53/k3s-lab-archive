@@ -1,0 +1,17 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: alertmanager-heartbeat
+  namespace: monitoring
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: alertmanager-heartbeat
+    creationPolicy: Orphan
+  data:
+    - secretKey: url
+      remoteRef:
+        key: alertmanager-heartbeat-url
