@@ -105,3 +105,21 @@ extraObjects:
                 annotations:
                   summary: A container logged a Go panic or fatal runtime error
                   description: 'The pod and container labels name it. See the stack trace in Grafana Explore: {namespace="<ns>", pod="<pod>"} |= "panic"'
+          - name: minecraft
+            rules:
+              - alert: MinecraftBackupMissing
+                expr: |
+                  absent_over_time({namespace="minecraft",pod="minecraft-0",container="backup"} |= `Backing up content` [7h])
+                labels: {severity: warning}
+                annotations:
+                  summary: The Minecraft backup sidecar has not started a backup in 7 hours
+                  description: 'It backs up every 6h and 5m after each start. Check: kubectl -n minecraft logs minecraft-0 -c backup'
+              - alert: MinecraftBackupFailed
+                expr: |
+                  sum by (namespace, pod) (
+                    count_over_time({namespace="minecraft",pod="minecraft-0",container="backup"} |= `Backup failed` [6h])
+                  ) > 0
+                labels: {severity: warning}
+                annotations:
+                  summary: A Minecraft backup failed in the last 6 hours
+                  description: 'See the rclone error in the Minecraft dashboard (Backups) or: kubectl -n minecraft logs minecraft-0 -c backup'
