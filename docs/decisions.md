@@ -21,13 +21,28 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 
 ## Platform
 
-- **Hetzner fsn1: main on a CX23, worker-1 on a CX33, worker-2 on a CX23.** Cheapest x86 that
+- **Hetzner fsn1: main on a CX23, worker-1 on a CX33, the Minecraft node on a CX23.** Cheapest x86 that
   fits €12–25/month. worker-1 carries the platform and observability, so it gets 8 GB; main stays
   at 4 GB, which shapes most other choices there. Not Arm CAX (image issues, out of stock).
 - **Minecraft gets its own node, tainted `workload=minecraft`.** The game's tick loop is
   single-threaded and lags when a neighbour takes the CPU or memory; a Prometheus or Argo CD spike
   on worker-1 would be felt by players. Not worker-1 (shared with observability), nor a bigger
   worker-1 (same noisy neighbours, more per month).
+- **The Minecraft node exists only while someone plays: Cluster Autoscaler creates it for the
+  pending server pod and deletes it once empty.** The game runs a few hours a week; an always-on
+  CX23 costs €6.75/month, hourly billing about €0.01 per hour played. Not an always-on node (paid
+  while idle), nor Cluster Autoscaler owning worker-1 too (it could delete the node that runs Argo
+  CD and observability, and a rebuild would need it first). Accepted: a wake that has to create a
+  node takes minutes.
+- **One script builds every worker: cloud-init runs `worker.sh` on Cluster Autoscaler nodes, Ansible
+  on worker-1.** Cluster Autoscaler can only build nodes through cloud-init; one definition can't
+  drift. Not Ansible tasks plus a cloud-init copy (two definitions), `ansible-pull` at boot (Galaxy
+  on every wake), nor a Packer image (a pipeline, stale snapshots).
+- **Workers join with an agent token, not the server token.** The token sits in Cluster Autoscaler's
+  Secret and in every node's user-data; the agent token can only join agents, the server token
+  unlocks the cluster CA keys. Minecraft pods can't reach the metadata service that serves the
+  user-data. Not the server token (a leak loses the cluster), nor expiring bootstrap tokens (Cluster
+  Autoscaler's config is static).
 - **Admin access only over Tailscale; 22 and 6443 never public.** Needs no inbound port. Not public
   SSH with fail2ban, nor a bastion.
 - **Firewalls attach by label.** Workers that Terraform never sees are covered from creation.
@@ -40,11 +55,15 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 - **The system-upgrade Plans own the k3s version; Ansible reads it from them.** One place to bump,
   and a rebuild installs the version the cluster runs. Ansible only installs (`creates:`). Not
   Ansible upgrading k3s (a hand-run playbook per bump), nor two copies kept in sync by hand.
+  `worker.sh` holds a copy that Renovate bumps with the Plans and CI compares.
+- **Minecraft nodes are replaced, not patched: no k3s Plan, no kured.** A node lives a few hours;
+  each wake installs the current k3s and Hetzner's current Ubuntu image. Not in-place upgrades (the
+  Plan cordons every new node on join, kured could reboot it mid-game).
 - **kured reboots after unattended-upgrades, 03:00–05:00 Berlin, one node at a time, not while
   alerts fire.** Accepted: rebooting main takes the API and public Traefik down for a few minutes.
   Not unattended-upgrades' own reboots (no lock, both nodes at once), nor reboots by hand (forgotten).
-- **Main is tainted `CriticalAddonsOnly`: only Traefik, the CCM, k3s's own add-ons and node
-  DaemonSets run there.** Unpinned pods (Argo CD) landed on main and ran it out of memory, because
+- **Main is tainted `CriticalAddonsOnly`: only Traefik, the CCM, Cluster Autoscaler, k3s's own
+  add-ons and node DaemonSets run there.** Unpinned pods (Argo CD) landed on main and ran it out of memory, because
   the scheduler counts requests, not use. Not a `nodeSelector` per app (one forgotten pin is enough),
   nor `NoExecute` (evicts DaemonSets that don't tolerate it). Accepted: when the worker is down,
   nothing moves to main.
