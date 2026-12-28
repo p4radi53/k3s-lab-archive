@@ -157,6 +157,13 @@
       "groupName": "Helm charts"
     },
     {
+      "description": "Plugin 1.14.x works only with Velero 1.18.x: raise this when the velero chart moves to Velero 1.19",
+      "matchPackageNames": [
+        "velero/velero-plugin-for-aws"
+      ],
+      "allowedVersions": "<1.15"
+    },
+    {
       "matchManagers": [
         "dockerfile"
       ],
