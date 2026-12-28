@@ -23,7 +23,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: demo
-          image: ghcr.io/p4radi53/k3s-lab-demo:sha-d6c8a5b
+          image: ghcr.io/p4radi53/k3s-lab-demo:sha-3625784
           ports:
             - {name: http, containerPort: 8000}
           readinessProbe:
