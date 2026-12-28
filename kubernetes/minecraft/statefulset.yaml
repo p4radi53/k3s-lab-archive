@@ -68,7 +68,7 @@ spec:
             - {name: RCON_HOST, value: localhost}
             - {name: RCON_PASSWORD_FILE, value: /run/secrets/minecraft/rcon-password}
             - {name: RCLONE_REMOTE, value: r2}
-            - {name: RCLONE_DEST_DIR, value: k3s-lab-velero/minecraft}
+            - {name: RCLONE_DEST_DIR, value: k3s-lab-minecraft}
             - {name: RCLONE_CONFIG_R2_TYPE, value: s3}
             - {name: RCLONE_CONFIG_R2_PROVIDER, value: Cloudflare}
             - {name: RCLONE_CONFIG_R2_ENDPOINT, value: https://04e57965f550f6d7f301271e4db526bd.r2.cloudflarestorage.com}

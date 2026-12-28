@@ -14,10 +14,10 @@ spec:
   data:
     - secretKey: RCLONE_CONFIG_R2_ACCESS_KEY_ID
       remoteRef:
-        key: velero-s3-access-key-id
+        key: minecraft-s3-access-key-id
     - secretKey: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
       remoteRef:
-        key: velero-s3-secret-access-key
+        key: minecraft-s3-secret-access-key
 ---
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: Password
