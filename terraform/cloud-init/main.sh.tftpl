@@ -6,10 +6,10 @@
 # For a bash variable, double the dollar sign so Terraform leaves it alone.
 set -euo pipefail
 
-# Tailscale apt repo (Ubuntu 24.04 "noble")
-curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg \
+# Tailscale apt repo (Ubuntu 26.04 "resolute")
+curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/resolute.noarmor.gpg \
   -o /usr/share/keyrings/tailscale-archive-keyring.gpg
-curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list \
+curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/resolute.tailscale-keyring.list \
   -o /etc/apt/sources.list.d/tailscale.list
 
 apt-get update

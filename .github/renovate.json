@@ -99,7 +99,7 @@
       ],
       "depNameTemplate": "tailscale",
       "datasourceTemplate": "deb",
-      "registryUrlTemplate": "https://pkgs.tailscale.com/stable/ubuntu?suite=noble&components=main&binaryArch=amd64"
+      "registryUrlTemplate": "https://pkgs.tailscale.com/stable/ubuntu?suite=resolute&components=main&binaryArch=amd64"
     },
     {
       "customType": "regex",

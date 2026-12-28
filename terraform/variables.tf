@@ -31,7 +31,7 @@ variable "server_type" {
 variable "image" {
   description = "OS image for all nodes."
   type        = string
-  default     = "ubuntu-24.04"
+  default     = "ubuntu-26.04"
 }
 
 variable "tailscale_version" {
