@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mc-router
+  namespace: minecraft
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: mc-router
+  namespace: minecraft
+rules:
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [watch, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: mc-router
+  namespace: minecraft
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: mc-router
+subjects:
+  - {kind: ServiceAccount, name: mc-router, namespace: minecraft}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mc-router
+  namespace: minecraft
+  labels: {app: mc-router}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # only one pod can hold the hostPort
+  selector:
+    matchLabels: {app: mc-router}
+  template:
+    metadata:
+      labels: {app: mc-router}
+    spec:
+      serviceAccountName: mc-router
+      nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}   # its public IP is the DNS record and has the firewall rule
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: mc-router
+          image: itzg/mc-router:1.58.10@sha256:a337437f92718ec91e2707ca91182135500b17de0b125751e647957df57845ca
+          args: [--in-kube-cluster]
+          env:
+            - name: KUBE_NAMESPACE
+              valueFrom:
+                fieldRef: {fieldPath: metadata.namespace}
+          ports:
+            - {name: minecraft, containerPort: 25565, hostPort: 25565}
+          readinessProbe:
+            tcpSocket: {port: minecraft}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}

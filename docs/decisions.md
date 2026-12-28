@@ -93,7 +93,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   our own nameserver), or one Traefik with two entrypoints (the public one would serve internal hosts).
 - **Let's Encrypt: HTTP-01 for public names, DNS-01 (Cloudflare token scoped to the zone) for the
   wildcard.** Tailnet names can't be validated over HTTP. No ACME email.
-- **Cloudflare records set by hand.** There are only two. They change on a rebuild; automate them
+- **Minecraft enters through mc-router on worker-1's hostPort 25565, not on worker-2.** The game
+  node stays free of public ports and can come and go (scale-to-zero later); mc-router reads the
+  hostname in the Minecraft handshake and drops scanners. Not hostPort on worker-2 (needs a
+  Primary IP, blocks autoscaling), nor a TCP entrypoint on Traefik (blind forward through main).
+- **Cloudflare records set by hand.** There are only three. They change on a rebuild; automate them
   (Primary IP, external-dns) if that starts to hurt.
 - **No login on Prometheus, Alertmanager or the traefik-internal dashboard.** Accepted while the
   tailnet holds only the admin's devices.

@@ -21,6 +21,7 @@ export default {
         "hcloud",
         "k3s",
         "loki",
+        "minecraft",
         "monitoring",
         "nodes",
         "rbac",

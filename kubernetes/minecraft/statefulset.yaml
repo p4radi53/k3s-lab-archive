@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: minecraft
+  namespace: minecraft
+  labels: {app: minecraft}
+spec:
+  replicas: 1
+  serviceName: minecraft
+  selector:
+    matchLabels: {app: minecraft}
+  template:
+    metadata:
+      labels: {app: minecraft}
+    spec:
+      nodeSelector: {workload: minecraft}
+      tolerations:
+        - {key: workload, operator: Equal, value: minecraft, effect: NoSchedule}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: minecraft
+          image: itzg/minecraft-server:2026.12.1-java25@sha256:d71916ce6996a920963e385a9b48fb1888a96ca1c430e9a2290404f094d234c1
+          env:
+            - {name: EULA, value: "TRUE"}
+            - {name: TYPE, value: VANILLA}
+            - {name: VERSION, value: "26.4.1"}
+            - {name: MEMORY, value: 2560M}
+            - {name: ENABLE_WHITELIST, value: "true"}
+            - {name: ENFORCE_WHITELIST, value: "true"}
+            - {name: RCON_PASSWORD_FILE, value: /run/secrets/minecraft/rcon-password}
+          ports:
+            - {name: minecraft, containerPort: 25565}
+          startupProbe:
+            exec: {command: [mc-health]}
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            exec: {command: [mc-health]}
+            periodSeconds: 15
+          livenessProbe:
+            exec: {command: [mc-health]}
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: {cpu: 1500m, memory: 3200Mi}
+            limits: {memory: 3200Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: secrets, mountPath: /run/secrets/minecraft, readOnly: true}
+        - name: backup
+          image: itzg/mc-backup:2026.12.4@sha256:afd3af84dc7a9b7095687d2403898837088601f737323bbf10e0864ea3aa12b3
+          env:
+            - {name: BACKUP_METHOD, value: rclone}
+            - {name: BACKUP_INTERVAL, value: 6h}
+            - {name: INITIAL_DELAY, value: 5m}
+            - {name: PRUNE_BACKUPS_DAYS, value: "7"}
+            - {name: RCON_HOST, value: localhost}
+            - {name: RCON_PASSWORD_FILE, value: /run/secrets/minecraft/rcon-password}
+            - {name: RCLONE_REMOTE, value: r2}
+            - {name: RCLONE_DEST_DIR, value: k3s-lab-velero/minecraft}
+            - {name: RCLONE_CONFIG_R2_TYPE, value: s3}
+            - {name: RCLONE_CONFIG_R2_PROVIDER, value: Cloudflare}
+            - {name: RCLONE_CONFIG_R2_ENDPOINT, value: https://04e57965f550f6d7f301271e4db526bd.r2.cloudflarestorage.com}
+            - {name: RCLONE_CONFIG_R2_NO_CHECK_BUCKET, value: "true"}   # else rclone tries to create the bucket, which the key may not be allowed to
+          envFrom:
+            - secretRef: {name: minecraft-backup}
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data, readOnly: true}
+            - {name: secrets, mountPath: /run/secrets/minecraft, readOnly: true}
+            - {name: staging, mountPath: /backups}
+        - name: monitor
+          image: itzg/mc-monitor:1.22.0@sha256:29ddb820b944a606aabc2dc73bcff52e9870c4d245f4ff58448cd4032f1d06dc
+          args: [export-for-prometheus]
+          env:
+            - {name: EXPORT_SERVERS, value: localhost:25565}
+          ports:
+            - {name: metrics, containerPort: 8080}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+      volumes:
+        - name: secrets
+          secret:
+            secretName: minecraft-rcon
+            items: [{key: password, path: rcon-password}]
+        - name: staging
+          emptyDir: {sizeLimit: 5Gi}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: hcloud-volumes-retain
+        resources:
+          requests: {storage: 10Gi}

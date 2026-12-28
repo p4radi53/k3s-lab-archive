@@ -1,0 +1,49 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: minecraft-backup
+  namespace: minecraft
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: minecraft-backup
+    creationPolicy: Orphan
+  data:
+    - secretKey: RCLONE_CONFIG_R2_ACCESS_KEY_ID
+      remoteRef:
+        key: velero-s3-access-key-id
+    - secretKey: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+      remoteRef:
+        key: velero-s3-secret-access-key
+---
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: minecraft-rcon
+  namespace: minecraft
+spec:
+  length: 32
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: minecraft-rcon
+  namespace: minecraft
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: minecraft-rcon
+    creationPolicy: Orphan
+    immutable: true   # the generator makes a new value on every sync
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: minecraft-rcon

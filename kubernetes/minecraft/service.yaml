@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: minecraft
+  namespace: minecraft
+  labels: {app: minecraft}
+  annotations:
+    mc-router.itzg.me/externalServerName: minecraft.lab.p4radi53.com
+spec:
+  selector: {app: minecraft}
+  ports:
+    - {name: minecraft, port: 25565, targetPort: minecraft}
+    - {name: metrics, port: 8080, targetPort: metrics}
