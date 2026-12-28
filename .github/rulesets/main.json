@@ -33,7 +33,8 @@
           { "context": "ansible", "integration_id": 15368 },
           { "context": "kubernetes", "integration_id": 15368 },
           { "context": "shell", "integration_id": 15368 },
-          { "context": "secrets", "integration_id": 15368 }
+          { "context": "secrets", "integration_id": 15368 },
+          { "context": "commits", "integration_id": 15368 }
         ]
       }
     }

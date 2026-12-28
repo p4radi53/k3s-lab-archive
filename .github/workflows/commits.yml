@@ -1,0 +1,37 @@
+name: commits
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commits-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    # Renovate titles (set in renovate.json) can pass 72 chars: dropping this fails its PRs.
+    if: github.event.pull_request.user.login != 'renovate[bot]'
+    runs-on: ubuntu-24.04
+    env:
+      CONFIG: .github/commitlint/commitlint.config.mjs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+      - run: npm ci --prefix .github/commitlint --ignore-scripts --no-audit --no-fund
+      - name: Commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npx --prefix .github/commitlint commitlint --config "$CONFIG" --from "$BASE_SHA" --to "$HEAD_SHA" --verbose
+      - name: PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s' "$PR_TITLE" | npx --prefix .github/commitlint commitlint --config "$CONFIG" --verbose

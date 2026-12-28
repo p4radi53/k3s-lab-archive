@@ -29,3 +29,6 @@ kubeconfig*
 __pycache__/
 *.pyc
 .venv/
+
+# Node (commitlint in CI)
+node_modules/

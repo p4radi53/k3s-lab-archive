@@ -186,6 +186,15 @@
     },
     {
       "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        ".github/commitlint/package.json"
+      ],
+      "groupName": "commitlint"
+    },
+    {
+      "matchManagers": [
         "terraform"
       ],
       "matchUpdateTypes": [
