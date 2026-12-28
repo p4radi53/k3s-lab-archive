@@ -5,6 +5,7 @@ resources:   # Argo CD ignores any manifest in this folder that isn't listed her
   - service.yaml
   - mc-router.yaml
   - monitoring.yaml
+  - networkpolicies.yaml
 configMapGenerator:
   - name: minecraft-dashboard
     files: [dashboards/minecraft.json]
