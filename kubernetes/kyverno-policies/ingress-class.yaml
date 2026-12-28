@@ -1,0 +1,28 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: ingress-class
+spec:
+  validationActions: [Audit]
+  failurePolicy: Fail
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["networking.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["ingresses"]
+  validations:
+    - expression: >-
+        object.spec.?ingressClassName.orValue('') in ['traefik', 'traefik-internal', 'tailscale']
+      message: ingressClassName must be traefik, traefik-internal or tailscale
+    - expression: >-
+        object.spec.?ingressClassName.orValue('') == 'traefik-internal' ||
+        !(object.spec.?rules.orValue([]).exists(r, r.?host.orValue('').endsWith('.int.lab.p4radi53.com')) ||
+        object.spec.?tls.orValue([]).exists(t, t.?hosts.orValue([]).exists(h, h.endsWith('.int.lab.p4radi53.com'))))
+      message: hosts under int.lab.p4radi53.com must use ingressClassName traefik-internal
