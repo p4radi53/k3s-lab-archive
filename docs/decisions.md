@@ -73,11 +73,12 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   SIGTERM. Not a full drain, nor PDBs (single replicas).
 - **kured and the upgrade Jobs run privileged in `privileged` PodSecurity namespaces.** Rebooting
   and swapping the k3s binary need the host. Not reboots over SSH from outside (keys off-cluster).
-- **NetworkPolicies with k3s's built-in enforcer: default-deny ingress per platform namespace,
-  pods inside it trust each other.** In-cluster callers skip the UIs' login, so the network guards
-  Prometheus, Alertmanager and Loki. kube-system and tailscale stay open (CoreDNS, hostPort,
-  WireGuard). Not Cilium or Calico cluster-wide tiers (CNI swap means a rebuild, more RAM), nor
-  per-pod rules inside a namespace (brittle, little gain).
+- **NetworkPolicies with k3s's built-in enforcer: default-deny ingress in every namespace (Kyverno
+  generates it, so new namespaces start closed), pods inside it trust each other.** In-cluster
+  callers skip the UIs' login, so the network guards Prometheus, Alertmanager and Loki.
+  kube-system and tailscale stay open (CoreDNS, hostPort, WireGuard). Not Cilium or Calico
+  cluster-wide tiers (CNI swap means a rebuild, more RAM), nor per-pod rules inside a namespace
+  (brittle, little gain).
 - **ValidatingAdmissionPolicies reject privileged pods, hostPath and `:latest` images; node agents'
   namespaces are exempt.** Built into the API server, so no extra pods on a tight RAM budget. Not
   Kyverno (controller pods), nor PodSecurity `baseline` labels (no image rule, opt-in per namespace).
