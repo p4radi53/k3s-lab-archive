@@ -6,6 +6,7 @@ export default {
       2,
       "always",
       [
+        "admission",
         "alloy",
         "ansible",
         "app",

@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: admission-policies
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/p4radi53/k3s-lab.git
+    targetRevision: main
+    path: kubernetes/admission-policies
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

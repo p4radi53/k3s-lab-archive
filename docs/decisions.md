@@ -58,6 +58,9 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   Prometheus, Alertmanager and Loki. kube-system and tailscale stay open (CoreDNS, hostPort,
   WireGuard). Not Cilium or Calico cluster-wide tiers (CNI swap means a rebuild, more RAM), nor
   per-pod rules inside a namespace (brittle, little gain).
+- **ValidatingAdmissionPolicies reject privileged pods, hostPath and `:latest` images; node agents'
+  namespaces are exempt.** Built into the API server, so no extra pods on a tight RAM budget. Not
+  Kyverno (controller pods), nor PodSecurity `baseline` labels (no image rule, opt-in per namespace).
 - **CI runs static checks only.** No cluster credentials in GitHub.
 - **jj, one workspace per agent.** jj snapshots the working copy, so two agents in one folder would
   mix their changes.
