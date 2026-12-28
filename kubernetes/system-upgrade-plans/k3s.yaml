@@ -30,6 +30,7 @@ spec:
   nodeSelector:
     matchExpressions:
       - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
+      - {key: workload, operator: NotIn, values: [minecraft]}   # without it every wake cordons the new node
   tolerations:
     - {operator: Exists}
   serviceAccountName: system-upgrade
