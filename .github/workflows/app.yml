@@ -22,8 +22,10 @@ jobs:
   build:
     runs-on: ubuntu-26.04
     permissions:
-      contents: write
+      contents: read
       packages: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -53,10 +55,18 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  bump:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Bump image tag in kubernetes/demo
-        if: github.event_name != 'pull_request'
         env:
-          NEW_IMAGE: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+          NEW_IMAGE: ${{ env.IMAGE }}:${{ needs.build.outputs.tag }}
         run: |
           sed -i -E "s|image: ${IMAGE}:.*|image: ${NEW_IMAGE}|" kubernetes/demo/deployment.yaml
           git diff --exit-code --quiet && { echo "tag unchanged"; exit 0; }
