@@ -33,8 +33,12 @@ spec:
             - {name: TYPE, value: VANILLA}
             - {name: VERSION, value: "26.4.1"}
             - {name: MEMORY, value: 2560M}
-            - {name: ENABLE_WHITELIST, value: "true"}
+            - {name: ENABLE_WHITELIST, value: "true"}   # an empty WHITELIST alone would leave the server open
             - {name: ENFORCE_WHITELIST, value: "true"}
+            - {name: EXISTING_WHITELIST_FILE, value: SYNCHRONIZE}
+            - name: WHITELIST
+              valueFrom:
+                secretKeyRef: {name: minecraft-players, key: whitelist}
             - {name: RCON_PASSWORD_FILE, value: /run/secrets/minecraft/rcon-password}
           ports:
             - {name: minecraft, containerPort: 25565}

@@ -47,3 +47,26 @@ spec:
           apiVersion: generators.external-secrets.io/v1alpha1
           kind: Password
           name: minecraft-rcon
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: minecraft-players
+  namespace: minecraft
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden
+  target:
+    name: minecraft-players
+    creationPolicy: Orphan
+    template:
+      engineVersion: v2
+      data:
+        whitelist: '{{ .players | replace "," "\n" | splitList "\n" | compact | join "," | nospace }}'
+        allow-deny.json: '{{ $l := list }}{{ range .players | replace "," "\n" | splitList "\n" }}{{ with trim . }}{{ $l = append $l (dict "name" .) }}{{ end }}{{ end }}{{ dict "global" (dict "allowlist" $l) | toJson }}'
+  data:
+    - secretKey: players
+      remoteRef:
+        key: minecraft-players
