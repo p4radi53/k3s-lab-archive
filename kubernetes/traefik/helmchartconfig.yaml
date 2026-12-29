@@ -32,3 +32,10 @@ spec:
       rollingUpdate:
         maxUnavailable: 1
         maxSurge: 0
+    metrics:
+      prometheus:
+        addRoutersLabels: true
+        service:
+          enabled: true
+        serviceMonitor:
+          enabled: true

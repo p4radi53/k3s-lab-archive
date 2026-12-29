@@ -53,3 +53,11 @@ ingressRoute:
     entryPoints: [websecure]
     middlewares:
       - name: oauth2-proxy
+
+metrics:
+  prometheus:
+    addRoutersLabels: true
+    service:
+      enabled: true
+    serviceMonitor:
+      enabled: true
