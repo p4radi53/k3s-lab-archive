@@ -3,6 +3,8 @@
   become: true
   vars:
     k3s_auth_config: /etc/rancher/k3s/authentication-config.yaml
+    k3s_audit_policy: /etc/rancher/k3s/audit-policy.yaml
+    k3s_audit_dir: /var/lib/rancher/k3s/server/logs
     dex_issuer: https://dex.int.lab.p4radi53.com
   handlers:
     - name: Restart k3s server
@@ -49,6 +51,38 @@
                 - expression: "user.groups.all(g, !g.startsWith('system:'))"
                   message: groups must not use the reserved system prefix
 
+    - name: API server audit log directory
+      ansible.builtin.file:
+        path: "{{ k3s_audit_dir }}"
+        state: directory
+        mode: "0700"
+
+    # Must exist before k3s starts with the flag below.
+    - name: API server audit policy
+      ansible.builtin.copy:
+        dest: "{{ k3s_audit_policy }}"
+        mode: "0600"
+        content: |
+          apiVersion: audit.k8s.io/v1
+          kind: Policy
+          omitStages: [RequestReceived]
+          rules:
+            - level: None
+              nonResourceURLs: ["/healthz*", "/livez*", "/readyz*", "/metrics", "/version", "/openapi*", "/api", "/apis*"]
+            - level: None
+              resources:
+                - {group: "", resources: [events]}
+                - {group: events.k8s.io, resources: [events]}
+                - {group: coordination.k8s.io, resources: [leases]}
+            - level: Metadata
+              resources:
+                - {group: "", resources: [secrets, serviceaccounts/token]}
+            - level: None
+              verbs: [get, list, watch]
+              userGroups: ["system:nodes", "system:serviceaccounts", "system:masters"]
+            - level: Metadata
+      notify: Restart k3s server
+
     - name: K3s server config
       ansible.builtin.copy:
         dest: /etc/rancher/k3s/config.yaml
@@ -70,6 +104,12 @@
             - cloud-provider=external
           kube-apiserver-arg:
             - authentication-config={{ k3s_auth_config }}
+            - audit-policy-file={{ k3s_audit_policy }}
+            - audit-log-path={{ k3s_audit_dir }}/audit.log
+            - audit-log-maxsize=100
+            - audit-log-maxbackup=10
+            - audit-log-maxage=30
+            - audit-log-compress=true
           secrets-encryption: true
           write-kubeconfig-mode: "0600"
       no_log: true
