@@ -10,7 +10,7 @@ spec:
     matchLabels: {app: demo}
   template:
     metadata:
-      labels: {app: demo}
+      labels: {app: demo, lab.p4radi53.com/egress: restricted}
     spec:
       topologySpreadConstraints:
         - maxSkew: 1
