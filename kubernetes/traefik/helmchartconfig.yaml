@@ -26,6 +26,9 @@ spec:
       websecure:
         hostPort: 443
         asDefault: true        # else every Ingress is also served on the metrics port
+        http:
+          middlewares:
+            - kube-system-hsts@kubernetescrd
     service:
       spec:
         type: ClusterIP      # chart >= v40: service.spec.type (service.type is ignored)

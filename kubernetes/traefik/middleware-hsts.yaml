@@ -1,0 +1,9 @@
+# Attached to the websecure entrypoint: deleting or renaming it takes down every public route.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: hsts
+  namespace: kube-system
+spec:
+  headers:
+    stsSeconds: 31536000
