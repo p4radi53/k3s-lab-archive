@@ -27,3 +27,12 @@ spec:
           annotations:
             summary: The Minecraft server has been awake but unreachable for 10 minutes
             description: Check `kubectl -n minecraft get pods` and `kubectl -n minecraft logs sts/minecraft -c minecraft`.
+        - alert: MinecraftNodeIdle
+          expr: |
+            count(kube_node_spec_taint{key="workload",value="minecraft"}) > 0
+            and on () kube_statefulset_replicas{namespace="minecraft",statefulset="minecraft"} == 0
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: A Minecraft node has been running for 1h with the server stopped
+            description: Cluster Autoscaler should remove it about 10 minutes after the server stops; until then it is billed. Check `kubectl -n kube-system logs deploy/cluster-autoscaler | grep -i scale-down`.
