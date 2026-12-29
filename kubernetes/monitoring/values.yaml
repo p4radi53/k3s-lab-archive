@@ -195,6 +195,10 @@ grafana:
   resources:
     requests: {cpu: 20m, memory: 256Mi}
     limits: {memory: 512Mi}
+  sidecar:
+    resources:
+      requests: {cpu: 10m, memory: 96Mi}
+      limits: {memory: 192Mi}
   admin:
     existingSecret: grafana-admin
     userKey: admin-user
@@ -243,6 +247,10 @@ prometheusOperator:
   resources:
     requests: {cpu: 10m, memory: 48Mi}
     limits: {memory: 128Mi}
+  prometheusConfigReloader:
+    resources:
+      requests: {cpu: 10m, memory: 24Mi}
+      limits: {memory: 64Mi}
   # Not the Helm-hook Jobs: Argo CD re-creates them on every sync (refresh loop, ~1 CPU).
   admissionWebhooks:
     certManager: {enabled: true}
