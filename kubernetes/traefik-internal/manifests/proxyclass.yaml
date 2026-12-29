@@ -7,6 +7,10 @@ spec:
     pod:
       nodeSelector:
         kubernetes.io/hostname: k3s-lab-worker-1
+      tailscaleInitContainer:
+        resources:
+          requests: {cpu: 10m, memory: 16Mi}
+          limits: {memory: 32Mi}
       tailscaleContainer:
         resources:
           requests: {cpu: 10m, memory: 32Mi}
