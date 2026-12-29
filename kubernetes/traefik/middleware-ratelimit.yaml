@@ -1,0 +1,21 @@
+# Attached to the websecure entrypoint: deleting or renaming it takes down every public route.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: ratelimit
+  namespace: kube-system
+spec:
+  rateLimit:
+    average: 10
+    period: 1s
+    burst: 50
+---
+# Attached to the websecure entrypoint: deleting or renaming it takes down every public route.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: inflightreq
+  namespace: kube-system
+spec:
+  inFlightReq:
+    amount: 20

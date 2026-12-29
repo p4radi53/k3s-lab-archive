@@ -28,6 +28,8 @@ spec:
         asDefault: true        # else every Ingress is also served on the metrics port
         http:
           middlewares:
+            - kube-system-ratelimit@kubernetescrd
+            - kube-system-inflightreq@kubernetescrd
             - kube-system-hsts@kubernetescrd
     service:
       spec:
