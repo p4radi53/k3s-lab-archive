@@ -253,6 +253,8 @@ grafana:
   grafana.ini:
     server:
       root_url: https://grafana.int.lab.p4radi53.com
+    users:
+      home_page: /d/lab-overview
     auth.generic_oauth:
       enabled: true
       name: GitHub (Dex)
