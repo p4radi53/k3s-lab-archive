@@ -2,6 +2,9 @@ initContainers:
   - name: velero-plugin-for-aws
     image: velero/velero-plugin-for-aws:v1.14.5   # = Velero 1.18.x
     imagePullPolicy: IfNotPresent
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 128Mi}
     volumeMounts:
       - mountPath: /target
         name: plugins
