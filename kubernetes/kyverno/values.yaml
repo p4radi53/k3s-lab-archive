@@ -36,6 +36,11 @@ backgroundController:
 
 reportsController:
   replicas: 1
+  rbac:
+    clusterRole:
+      extraResources:
+        - apiGroups: [""]
+          resources: [pods/ephemeralcontainers]   # pod-security-baseline matches it; without read access the policy is never ready
   resources:
     requests: {cpu: 10m, memory: 64Mi}
     limits: {memory: 256Mi}
