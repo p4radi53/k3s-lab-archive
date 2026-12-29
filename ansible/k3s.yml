@@ -75,6 +75,15 @@
       no_log: true
       notify: Restart k3s server
 
+    - name: K3s server environment (Go memory limit)
+      ansible.builtin.copy:
+        dest: /etc/default/k3s
+        mode: "0644"
+        # Keep well above go_gc_heap_live_bytes (~1.2 GB), or the API server spends its CPU on GC.
+        content: |
+          GOMEMLIMIT=1600MiB
+      notify: Restart k3s server
+
     - name: Download k3s install script (pinned to the k3s release)
       ansible.builtin.get_url:
         url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version | urlencode }}/install.sh"
