@@ -61,3 +61,11 @@ metrics:
       enabled: true
     serviceMonitor:
       enabled: true
+
+accessLog:
+  enabled: true
+  format: json
+  fields:
+    headers:
+      names:
+        User-Agent: keep
