@@ -79,6 +79,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   kube-system and tailscale stay open (CoreDNS, hostPort, WireGuard). Not Cilium or Calico
   cluster-wide tiers (CNI swap means a rebuild, more RAM), nor per-pod rules inside a namespace
   (brittle, little gain).
+- **Pods reachable from the internet start with default-deny egress plus explicit allows; the
+  rest keep open egress.** A public pod is the likely way in, and egress is what an attacker
+  needs next (tools, exfiltration, the Hetzner or k3s API). Internal pods need SaaS endpoints
+  whose IPs change, and k3s's NetworkPolicy has no FQDN rules, so their allow-lists would be
+  `0.0.0.0/0:443` anyway. Not Cilium `toFQDNs` for now (see above).
 - **Admission rules are Kyverno ValidatingPolicies that Kyverno renders into native
   ValidatingAdmissionPolicies; node agents' namespaces and node-exporter are exempt.** The API
   server enforces them, so a Kyverno outage can't block pods. The cost: Kyverno makes no
