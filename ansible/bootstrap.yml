@@ -161,6 +161,8 @@
               fullnameOverride: argocd
               global:
                 domain: argocd.int.lab.p4radi53.com
+                networkPolicy:
+                  create: false   # the chart's server policy allows every pod; ours are in kubernetes/argocd-ingress/
               dex:
                 enabled: false
               notifications:
