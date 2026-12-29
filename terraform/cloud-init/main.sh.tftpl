@@ -22,7 +22,8 @@ systemctl enable --now tailscaled
 tailscale up \
   --auth-key='${tailscale_auth_key}' \
   --hostname='${hostname}' \
-  --advertise-tags=tag:k3s
+  --advertise-tags=tag:k3s \
+  --accept-dns=false
 
 # The one-off key is spent now; remove local copies of this script anyway.
 rm -f /var/lib/cloud/instance/user-data.txt /var/lib/cloud/instance/user-data.txt.i
