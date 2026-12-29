@@ -26,7 +26,9 @@ spec:
             "apiVersion": dyn("networking.k8s.io/v1"),
             "metadata": dyn({"name": "block-cloud-metadata"}),
             "spec": dyn({
-              "podSelector": dyn({}),
+              "podSelector": dyn({"matchExpressions": dyn([
+                {"key": dyn("lab.p4radi53.com/egress"), "operator": dyn("NotIn"), "values": dyn(["restricted"])}
+              ])}),
               "policyTypes": dyn(["Egress"]),
               "egress": dyn([
                 {
@@ -36,6 +38,15 @@ spec:
                   ])
                 }
               ])
+            })
+          },
+          {
+            "kind": dyn("NetworkPolicy"),
+            "apiVersion": dyn("networking.k8s.io/v1"),
+            "metadata": dyn({"name": "restricted-egress"}),
+            "spec": dyn({
+              "podSelector": dyn({"matchLabels": dyn({"lab.p4radi53.com/egress": "restricted"})}),
+              "policyTypes": dyn(["Egress"])
             })
           }
         ]

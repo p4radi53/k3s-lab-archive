@@ -84,6 +84,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   needs next (tools, exfiltration, the Hetzner or k3s API). Internal pods need SaaS endpoints
   whose IPs change, and k3s's NetworkPolicy has no FQDN rules, so their allow-lists would be
   `0.0.0.0/0:443` anyway. Not Cilium `toFQDNs` for now (see above).
+- **Restricted pods carry `lab.p4radi53.com/egress: restricted`; Kyverno's `block-cloud-metadata`
+  skips them and a generated `restricted-egress` denies all their egress.** NetworkPolicy has no
+  deny rule, so blocking the metadata IP means allowing everything else, and that allow outranks
+  any per-namespace default-deny. Not a node firewall (outside Git) or AdminNetworkPolicy (k3s
+  doesn't enforce it); with Cilium, one cluster-wide deny replaces this.
 - **Admission rules are Kyverno ValidatingPolicies that Kyverno renders into native
   ValidatingAdmissionPolicies; node agents' namespaces and node-exporter are exempt.** The API
   server enforces them, so a Kyverno outage can't block pods. The cost: Kyverno makes no
