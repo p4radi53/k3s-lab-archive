@@ -24,6 +24,19 @@ spec:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: forget-modpack   # mc-image-helper never re-downloads a cached mrpack, so a new MODRINTH_MODPACK URL is ignored without this
+          image: itzg/minecraft-server:2026.12.1-java21@sha256:66adb9c7c7ca620dc3ebcfbf2d089824d173c66e5691fc2c218b11150d700e51
+          command: [rm, -f, /data/modpack.mrpack]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
       containers:
         - name: minecraft
           image: itzg/minecraft-server:2026.12.1-java21@sha256:66adb9c7c7ca620dc3ebcfbf2d089824d173c66e5691fc2c218b11150d700e51
