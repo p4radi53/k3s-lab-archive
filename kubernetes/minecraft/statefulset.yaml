@@ -31,7 +31,7 @@ spec:
             - {name: EULA, value: "TRUE"}
             - {name: TYPE, value: MODRINTH}
             - name: MODRINTH_MODPACK
-              value: https://github.com/p4radi53/k3s-lab-modpack/releases/download/v1.0.2/k3s-lab-1.0.2.mrpack
+              value: https://github.com/p4radi53/k3s-lab-modpack/releases/download/v1.0.4/k3s-lab-1.0.4.mrpack
             - {name: LEVEL, value: world-neoforge}   # 1.21.1 cannot load the 26.4.1 world in /data/world
             - {name: MEMORY, value: 4608M}
             - {name: ENABLE_WHITELIST, value: "true"}   # an empty WHITELIST alone would leave the server open
