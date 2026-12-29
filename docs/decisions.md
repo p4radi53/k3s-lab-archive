@@ -152,6 +152,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   ProxyClass `worker-small`.**
 - **MagicDNS and HTTPS on; names end up in CT logs.** Only the names are public; 100.x addresses
   don't route on the internet. Never Funnel; no sensitive words in device names.
+- **AdGuard Home is the tailnet's global nameserver; main runs `--accept-dns=false`.** Ad blocking
+  on every device, even on mobile data, at no cost. Main would otherwise resolve through a pod on
+  the cluster it runs, and couldn't pull that pod's image once it was down. Config from Git, no PVC:
+  UI changes and query logs are lost on restart. Accepted: tailnet devices lose DNS while AdGuard is
+  down (turn the override off). Not an exit node (all traffic through Hetzner).
 
 ## Secrets
 

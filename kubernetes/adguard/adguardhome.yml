@@ -1,0 +1,25 @@
+http:
+  address: 0.0.0.0:3000
+users: []
+dns:
+  bind_hosts: [0.0.0.0]
+  port: 5353
+  upstream_dns:
+    - https://cloudflare-dns.com/dns-query
+  bootstrap_dns: [1.1.1.1, 1.0.0.1]
+filtering:
+  protection_enabled: true
+  filtering_enabled: true
+filters:
+  - {enabled: true, id: 1, name: AdGuard DNS filter, url: "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt"}
+  - {enabled: true, id: 2, name: AdAway Default Blocklist, url: "https://adguardteam.github.io/HostlistsRegistry/assets/filter_2.txt"}
+querylog:
+  enabled: true
+  interval: 24h
+statistics:
+  enabled: true
+  interval: 24h
+log:
+  enabled: true
+  verbose: false
+schema_version: 35
