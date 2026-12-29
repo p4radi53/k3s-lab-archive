@@ -103,6 +103,19 @@ additionalPrometheusRulesMap:
             annotations:
               summary: Argo CD app {{ $labels.name }} is {{ $labels.health_status }}
               description: Resources of {{ $labels.name }} have been {{ $labels.health_status }} for 15m. Look at the unhealthy resources in the Argo CD app tree.
+      - name: traefik
+        rules:
+          - alert: TraefikBackendErrors
+            expr: |
+              sum by (job, exported_service) (increase(traefik_service_requests_total{code=~"5..",code!="501"}[10m])) >= 5
+              and
+              sum by (job, exported_service) (rate(traefik_service_requests_total{code=~"5..",code!="501"}[10m]))
+                / sum by (job, exported_service) (rate(traefik_service_requests_total[10m])) > 0.05
+            for: 5m
+            labels: {severity: warning}
+            annotations:
+              summary: '{{ $labels.exported_service }} returns 5xx for {{ $value | humanizePercentage }} of requests'
+              description: 'Over 5% of requests through {{ $labels.job }} failed with a 5xx (501 excluded: Grafana answers it to some API calls) in the last 10m. 502/503/504 mean the backend is down or slow: check its pods. Requests are in Loki: {namespace=~"kube-system|traefik-internal", container=~"traefik|traefik-internal"}'
       - name: cert-manager
         rules:
           - alert: CertificateExpiringSoon
