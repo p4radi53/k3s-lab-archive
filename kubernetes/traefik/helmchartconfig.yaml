@@ -15,6 +15,7 @@ spec:
     ports:
       web:
         hostPort: 80
+        asDefault: true        # web too: cert-manager's HTTP-01 solver Ingress must stay on :80
         allowACMEByPass: true  # keep /.well-known/acme-challenge/ on HTTP for cert-manager's solver
         http:
           redirections:        # chart >= v39: nested under http
@@ -24,6 +25,7 @@ spec:
               permanent: true
       websecure:
         hostPort: 443
+        asDefault: true        # else every Ingress is also served on the metrics port
     service:
       spec:
         type: ClusterIP      # chart >= v40: service.spec.type (service.type is ignored)

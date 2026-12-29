@@ -34,6 +34,7 @@ ports:
           scheme: https
           permanent: true
   websecure:
+    asDefault: true   # else every Ingress is also served on the metrics port
     http:
       tls:
         enabled: true
