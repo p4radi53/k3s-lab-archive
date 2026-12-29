@@ -73,6 +73,13 @@ additionalPrometheusRulesMap:
     groups:
       - name: argocd
         rules:
+          - alert: ArgoCDControllerDown
+            expr: absent(up{job="monitoring/argocd-application-controller"} == 1)
+            for: 10m
+            labels: {severity: warning}
+            annotations:
+              summary: Argo CD application controller is down or not scraped
+              description: Prometheus has had no healthy scrape of the controller for 10m, so nothing deploys and the other Argo CD alerts are blind. Check the argocd pods and the argocd NetworkPolicies.
           - alert: ArgoCDAppOutOfSync
             expr: argocd_app_info{sync_status="OutOfSync"} == 1
             for: 15m
