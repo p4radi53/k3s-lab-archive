@@ -3,6 +3,15 @@ kubeScheduler: {enabled: false}
 kubeProxy: {enabled: false}
 kubeEtcd: {enabled: false}
 
+defaultRules:
+  disabled:
+    AlertmanagerClusterCrashlooping: true
+    AlertmanagerClusterDown: true
+    AlertmanagerClusterFailedPeers: true
+    AlertmanagerClusterFailedToSendAlerts: true
+    AlertmanagerConfigInconsistent: true
+    AlertmanagerMembersInconsistent: true
+
 kubeApiServer:
   serviceMonitor:
     metricRelabelings:
@@ -177,6 +186,8 @@ alertmanager:
           group_wait: 0s
           group_interval: 1m
           repeat_interval: 1m
+        - receiver: "null"
+          matchers: [alertname = "AlertmanagerFailedToSendAlerts", integration = "webhook"]
         - receiver: "null"
           matchers: [severity = "info"]
     receivers:
