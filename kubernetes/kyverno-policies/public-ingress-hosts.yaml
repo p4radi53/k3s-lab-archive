@@ -1,0 +1,33 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: public-ingress-hosts
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["networking.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["ingresses"]
+  matchConditions:
+    - name: public-class
+      expression: object.spec.?ingressClassName.orValue('') == 'traefik'
+  variables:
+    - name: host
+      expression: namespaceObject.metadata.name + '.lab.p4radi53.com'
+  validations:
+    - expression: >-
+        !has(object.spec.defaultBackend) &&
+        object.spec.?rules.orValue([]).all(r, r.?host.orValue('') == variables.host) &&
+        object.spec.?tls.orValue([]).all(t, t.?hosts.orValue([]).all(h, h == variables.host))
+      messageExpression: >-
+        'public Ingresses in namespace ' + namespaceObject.metadata.name + ' may only serve ' +
+        variables.host + ' (every rule needs that host; no defaultBackend)'

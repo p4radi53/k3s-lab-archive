@@ -140,6 +140,10 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   which holds its middlewares; our own RBAC replaces the chart's.** The chart's ClusterRole reads
   every Secret, and `kube-system` holds the Hetzner tokens. Not the chart's `rbac.namespaced`: it
   can't read IngressClasses, so Ingresses with `ingressClassName` would be ignored.
+- **A public Ingress serves exactly `<namespace>.lab.p4radi53.com`; Kyverno rejects any other host,
+  a rule without a host and a `defaultBackend`.** Whoever can write to one namespace (the demo repo)
+  must not take over another app's hostname or catch all traffic. A namespace name is already a
+  valid DNS label, so it needs no conversion. Not a per-namespace allow-list (one more list to keep).
 - **A second Traefik for the tailnet, behind one Tailscale LoadBalancer, with one `*.int.lab`
   wildcard certificate.** One proxy pod for any number of UIs, our own domain, and only the wildcard
   in CT logs. Not a Tailscale Ingress per app (one pod and one `ts.net` name each), split DNS (needs
