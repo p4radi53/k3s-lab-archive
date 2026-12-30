@@ -96,6 +96,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   before switching one to Deny. Not Kyverno's own webhooks (`Fail` blocks pods, `Ignore` admits
   anything), nor PodSecurity `baseline` labels (whole-namespace exemptions, opt-in per namespace).
   `:latest` stays a plain VAP.
+- **Pods must spell out the restricted settings (`runAsNonRoot`, `drop: [ALL]`, no privilege
+  escalation, seccomp `RuntimeDefault`); Kyverno rejects a pod that leaves one out, it doesn't fill
+  them in.** Missing fields default to the unsafe value, and only validation keeps Git equal to
+  what runs. Not Kyverno mutation (Argo CD diffs, a second source of truth). Pods on the `default`
+  ServiceAccount must also turn off the token mount; controllers use their own accounts.
 - **CI runs static checks only.** No cluster credentials in GitHub.
 - **jj, one workspace per agent.** jj snapshots the working copy, so two agents in one folder would
   mix their changes.

@@ -5,6 +5,13 @@ controller:
 
 alloy:
   enableReporting: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 473
+    runAsGroup: 473
+    allowPrivilegeEscalation: false
+    capabilities: {drop: [ALL]}
+    seccompProfile: {type: RuntimeDefault}
   resources:
     requests: {cpu: 10m, memory: 64Mi}
     limits: {memory: 192Mi}
