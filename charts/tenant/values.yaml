@@ -1,0 +1,15 @@
+name: ""
+org: p4radi53-lab
+team: ""
+repo: ""
+path: kubernetes
+revision: main
+quota:
+  requests.cpu: 250m
+  requests.memory: 512Mi
+  limits.memory: 1Gi
+  pods: "10"
+limits:
+  defaultRequest: {cpu: 10m, memory: 32Mi}
+  default: {memory: 128Mi}
+  max: {memory: 512Mi}

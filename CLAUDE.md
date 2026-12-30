@@ -61,7 +61,8 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 | `kubernetes/argocd/` | One Argo CD Application per file; `platform.yaml` holds the `platform` AppProject, the locked `default` one, `root` and the `platform` app (which syncs this folder, itself included) |
 | `kubernetes/<app>/` | Helm `values.yaml` or plain manifests referenced by those Applications |
 | `kubernetes/platform/` | Synced by the `platform` app: labels unmanaged platform namespaces `lab.p4radi53.com/platform`; only those may use the `bitwarden` ClusterSecretStore |
-| `kubernetes/tenants/<ns>/` | Tenant namespaces with their quota, limits, RoleBinding and public Traefik's Secret access, synced by the `tenants` app |
+| `kubernetes/tenants/<name>.yaml` | One file per tenant (its repo, optional `quota`/`team`); the `tenants` ApplicationSet renders each through `charts/tenant` as Application `tenant-<name>` |
+| `charts/tenant/` | Per-tenant namespace, quota, limits, view RoleBinding, public Traefik's Secret access, AppProject (developer role: get, sync, logs) and the tenant's Application |
 | `.github/workflows/` | `ci.yml` static checks; `commits.yml` lints commits + PR title |
 | `.github/commitlint/` | commitlint config (allowed scopes) and its pinned npm packages |
 | `.github/rulesets/` | `main` ruleset as JSON + `apply.sh` (run by the user after the PR merges) |
@@ -76,9 +77,8 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
   repo also needs that repo in `sourceRepos` in `platform.yaml`.
 - Child apps poll every ~3 min; to sync now:
   `kubectl -n argocd annotate application <app> argocd.argoproj.io/refresh=normal --overwrite`
-- The demo app (code, manifests, image tag bumps) lives in `p4radi53/k3s-lab-demo`; its Argo CD
-  Application and AppProject are in `kubernetes/argocd/demo.yaml`; its namespace, quota and limits
-  in `kubernetes/tenants/demo/`.
+- The demo app (code, manifests, image tag bumps) lives in `p4radi53/k3s-lab-demo`; it is the
+  `demo` tenant (`kubernetes/tenants/demo.yaml`). Adding a tenant: README "Add a tenant".
 - Run `jj git fetch && jj rebase -d main` before starting and again before pushing.
 - CI never touches the cluster; Terraform and Ansible are run by hand from the Mac.
 

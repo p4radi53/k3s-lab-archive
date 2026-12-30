@@ -32,7 +32,7 @@ ingressClass:
 
 providers:
   kubernetesIngress:
-    namespaces: [demo, traefik-public]  # a new tenant also needs kubernetes/tenants/<ns>/traefik.yaml
+    namespaces: [demo, traefik-public]  # a public tenant must be listed here (charts/tenant grants the Secret access)
     ingressClass: traefik   # both Traefiks share one controller name; without this it serves every class
   kubernetesCRD:
     namespaces: [traefik-public]

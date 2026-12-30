@@ -53,6 +53,29 @@ When Dex, GitHub or Bitwarden is down (still needs Tailscale):
 - **Turn off OIDC for kubectl:** remove the `kube-apiserver-arg` line from
   `/etc/rancher/k3s/config.yaml` on main and `systemctl restart k3s`.
 
+## Add a tenant
+
+A tenant is a team with its own repo, deploying into one namespace.
+
+1. Create the GitHub team `k3s-lab-<name>` in `p4radi53-lab` and add it to Dex's team list
+   (`kubernetes/dex/values.yaml`).
+2. Add `kubernetes/tenants/<name>.yaml` (optional: `team`, `path`, `revision`, `quota`):
+   ```yaml
+   repo: https://github.com/<owner>/<repo>.git
+   ```
+3. Public app: add `<name>` to `kubernetes.namespaces` in `kubernetes/traefik-public/values.yaml`.
+4. Open a PR. After merge the `tenants` ApplicationSet creates `tenant-<name>`, which creates the
+   namespace, quota, RBAC, the `<name>` AppProject and the `<name>` Application syncing their repo.
+   The team can view their namespace with kubectl and get, sync and read logs of `<name>` in Argo CD.
+
+The tenant's repo may hold Deployments, StatefulSets, Jobs, CronJobs, Services (ClusterIP),
+ConfigMaps, ServiceAccounts, Ingresses, NetworkPolicies, PodDisruptionBudgets and
+HorizontalPodAutoscalers. Not Secrets (public repos), Roles or RoleBindings (a tenant could bind
+`admin` and edit its own quota), PVCs (quota 0) or DaemonSets.
+
+**Remove a tenant:** delete the file in a PR, then `argocd app delete tenant-<name>`. The
+ApplicationSet never deletes a tenant by itself.
+
 ## Reboots and k3s upgrades
 
 - **OS updates:** unattended-upgrades installs them; kured reboots a node that needs it between

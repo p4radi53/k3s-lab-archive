@@ -1,19 +1,42 @@
 apiVersion: argoproj.io/v1alpha1
-kind: Application
+kind: ApplicationSet
 metadata:
   name: tenants
   namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false   # removing this file must not delete every tenant
 spec:
-  project: platform
-  source:
-    repoURL: https://github.com/p4radi53/k3s-lab.git
-    targetRevision: main
-    path: kubernetes/tenants
-    directory:
-      recurse: true
-  destination:
-    server: https://kubernetes.default.svc
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/p4radi53/k3s-lab.git
+        revision: main
+        files:
+          - path: kubernetes/tenants/*.yaml
   syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: 'tenant-{{ trimSuffix ".yaml" .path.filename }}'
+    spec:
+      project: platform
+      source:
+        repoURL: https://github.com/p4radi53/k3s-lab.git
+        targetRevision: main
+        path: charts/tenant
+        helm:
+          valueFiles:
+            - '/{{ .path.path }}/{{ .path.filename }}'
+          valuesObject:
+            name: '{{ trimSuffix ".yaml" .path.filename }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ trimSuffix ".yaml" .path.filename }}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 10
+          backoff: {duration: 30s, factor: 2, maxDuration: 5m}

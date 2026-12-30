@@ -109,15 +109,24 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   a bypass would be theirs too. Not required approvals (you can't approve your own PR), nor bot
   PRs (PRs opened with `GITHUB_TOKEN` don't trigger the checks).
 - **The demo app and its image tag bumps live in `p4radi53/k3s-lab-demo`; its Argo CD AppProject
-  allows only Deployments, Services, Ingresses and NetworkPolicies in `demo`.** The `k3s-lab-bot`
+  allows only workload, networking and scaling kinds in `demo` (no Secrets or RBAC).** The `k3s-lab-bot`
   app commits each new tag there, past that repo's ruleset; a leaked bot key then reaches only
   `demo`. Not the bump in this repo: no bypass can be limited to one file, so the bot could have
   rewritten any manifest. Not the GitHub Actions app as the bypass: any workflow pushed to any
   branch acts as it.
-- **Tenant namespaces belong to the platform (`kubernetes/tenants/`), not to the tenant's repo.**
+- **Tenant namespaces belong to the platform (`kubernetes/tenants/`, `charts/tenant/`), not to the tenant's repo.**
   The namespace, its labels, ResourceQuota and LimitRange are what fence a tenant in, so the tenant
   must not be able to change them; its AppProject allows no cluster-scoped kinds. Not
   `CreateNamespace=true` in the tenant's Application (an unmanaged namespace with no quota).
+- **Tenants are one file each, rendered by an ApplicationSet through a local Helm chart.** Every
+  tenant gets the same guardrails from `charts/tenant/`; onboarding is one small file. Not
+  Kustomize (per-tenant names spread over six resources make poor patches, and its namespace
+  override would move the AppProject out of `argocd`), nor hand-copied folders (they drift).
+- **The ApplicationSet controller never deletes Applications (`create-update`).** A glob typo or
+  an edited ApplicationSet must not delete every tenant; offboarding is two steps (remove the file,
+  then `argocd app delete tenant-<name>`). The ApplicationSet also has `Prune=false,Delete=false`
+  and `preserveResourcesOnDeletion`, so deleting it keeps the tenants. Not `sync`: Argo CD has no
+  minimum-count guard.
 - **The `bitwarden` ClusterSecretStore serves only namespaces labelled `lab.p4radi53.com/platform`.**
   It reads (and can write) every platform secret, so a tenant must never reach it; tenants will
   get their own Bitwarden project and a namespaced SecretStore. An allowlist, so a namespace

@@ -1,0 +1,32 @@
+{{- $name := include "tenant.name" . -}}
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ $name }}
+  namespace: argocd
+spec:
+  sourceRepos:
+    - {{ required "repo is required" .Values.repo }}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: {{ $name }}
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: apps, kind: StatefulSet}
+    - {group: batch, kind: Job}
+    - {group: batch, kind: CronJob}
+    - {group: "", kind: Service}
+    - {group: "", kind: ConfigMap}
+    - {group: "", kind: ServiceAccount}
+    - {group: networking.k8s.io, kind: Ingress}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: policy, kind: PodDisruptionBudget}
+    - {group: autoscaling, kind: HorizontalPodAutoscaler}
+  roles:
+    - name: developer
+      groups:
+        - {{ include "tenant.group" . }}
+      policies:
+        - p, proj:{{ $name }}:developer, applications, get, {{ $name }}/*, allow
+        - p, proj:{{ $name }}:developer, applications, sync, {{ $name }}/*, allow
+        - p, proj:{{ $name }}:developer, logs, get, {{ $name }}/*, allow

@@ -74,12 +74,18 @@ jobs:
           restore-keys: kubeconform-${{ env.KUBECONFORM_VERSION }}-
       - name: Plain manifests
         run: |
-          find kubernetes -name '*.yaml' ! -name 'values.yaml' ! -name 'kustomization.yaml' -print0 \
+          find kubernetes -name '*.yaml' ! -name 'values.yaml' ! -name 'kustomization.yaml' ! -path 'kubernetes/tenants/*' -print0 \
             | xargs -0 kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS"
       - name: Kustomize builds
         run: |
           find kubernetes -name kustomization.yaml -print0 | while IFS= read -r -d '' k; do
             kubectl kustomize "$(dirname "$k")" \
+              | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
+          done
+      - name: tenant chart with each tenant file
+        run: |
+          for t in kubernetes/tenants/*.yaml; do
+            helm template "tenant-$(basename "$t" .yaml)" charts/tenant -f "$t" --set name="$(basename "$t" .yaml)" \
               | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
           done
       - name: hcloud-csi chart with our values

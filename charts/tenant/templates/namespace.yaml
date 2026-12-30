@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ include "tenant.name" . }}
+  labels:
+    lab.p4radi53.com/tenant: {{ include "tenant.name" . }}
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false   # keeps the namespace while it moves from the tenants app to the ApplicationSet
