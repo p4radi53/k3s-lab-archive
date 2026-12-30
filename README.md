@@ -72,7 +72,9 @@ A tenant is a team with its own repo, deploying into one namespace.
 The tenant's repo may hold Deployments, StatefulSets, Jobs, CronJobs, Services (ClusterIP),
 ConfigMaps, ServiceAccounts, Ingresses, NetworkPolicies, PodDisruptionBudgets and
 HorizontalPodAutoscalers. Not Secrets (public repos), Roles or RoleBindings (a tenant could bind
-`admin` and edit its own quota), PVCs (quota 0) or DaemonSets.
+`admin` and edit its own quota), PVCs (quota 0) or DaemonSets. Kyverno's `tenant-guardrails`
+also rejects extra tolerations, `nodeName`, `priorityClassName`, egress rules in NetworkPolicies,
+any Ingress class but `traefik`, and `tailscale.com/` annotations or labels.
 
 **Remove a tenant:** delete the file in a PR, then `argocd app delete tenant-<name>`. The
 ApplicationSet never deletes a tenant by itself.

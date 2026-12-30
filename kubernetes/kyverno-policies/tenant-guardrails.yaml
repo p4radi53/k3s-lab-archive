@@ -1,0 +1,75 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: tenant-guardrails
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: lab.p4radi53.com/tenant
+          operator: Exists
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "services"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+      - apiGroups: ["networking.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["ingresses", "networkpolicies"]
+  variables:
+    - name: isWorkload
+      expression: object.kind in ['Pod', 'Deployment', 'StatefulSet', 'DaemonSet', 'ReplicaSet', 'Job', 'CronJob']
+    - name: podSpec
+      expression: >-
+        object.kind == 'Pod' ? object.spec :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.spec :
+        object.spec.template.spec
+    - name: defaultTolerations
+      expression: "['node.kubernetes.io/not-ready', 'node.kubernetes.io/unreachable']"
+    - name: tailscaleMeta
+      expression: >-
+        object.metadata.?annotations.orValue({}).exists(k, k.startsWith('tailscale.com/')) ||
+        object.metadata.?labels.orValue({}).exists(k, k.startsWith('tailscale.com/'))
+    - name: kyvernoGenerates
+      expression: request.?userInfo.?username.orValue('') == 'system:serviceaccount:kyverno:kyverno-background-controller'
+  validations:
+    - expression: >-
+        !variables.isWorkload || variables.podSpec.?tolerations.orValue([]).all(t,
+        t.?key.orValue('') in variables.defaultTolerations && t.?effect.orValue('') == 'NoExecute')
+      message: tenant pods may only carry the default not-ready/unreachable tolerations, so they stay off main and the Minecraft node
+    - expression: >-
+        !variables.isWorkload || variables.podSpec.?nodeName.orValue('') == '' ||
+        (object.kind == 'Pod' && oldObject != null &&
+        oldObject.?spec.?nodeName.orValue('') == variables.podSpec.nodeName)
+      message: tenant pods must not set nodeName (it skips the scheduler and taints)
+    - expression: "!variables.isWorkload || variables.podSpec.?priorityClassName.orValue('') == ''"
+      message: tenant pods must not set priorityClassName (it could preempt platform pods)
+    - expression: >-
+        object.kind != 'NetworkPolicy' || variables.kyvernoGenerates ||
+        (!('Egress' in object.spec.?policyTypes.orValue([])) && object.spec.?egress.orValue([]).size() == 0)
+      message: tenant NetworkPolicies may only allow ingress; the platform owns egress
+    - expression: object.kind != 'Service' || object.spec.?type.orValue('ClusterIP') == 'ClusterIP'
+      messageExpression: >-
+        'Services in tenant namespaces must be ClusterIP (got ' + object.spec.type +
+        '): publish through an Ingress'
+    - expression: object.kind != 'Ingress' || object.spec.?ingressClassName.orValue('') == 'traefik'
+      message: tenant Ingresses must use ingressClassName traefik
+    - expression: "!(object.kind in ['Service', 'Ingress']) || !variables.tailscaleMeta"
+      message: tenant Services and Ingresses must not carry tailscale.com/ annotations or labels (they put the app on the tailnet)
