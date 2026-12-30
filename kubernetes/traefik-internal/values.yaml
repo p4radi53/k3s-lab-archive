@@ -13,10 +13,15 @@ ingressClass:
   isDefaultClass: false
   name: traefik-internal
 
+rbac:
+  enabled: false   # ours is in manifests/rbac.yaml
+
 providers:
   kubernetesIngress:
+    namespaces: [argocd, dex, monitoring, oauth2-proxy, traefik-internal]   # each needs a RoleBinding in manifests/rbac.yaml
     ingressClass: traefik-internal   # both Traefiks share one controller name; without this it serves every class
   kubernetesCRD:
+    namespaces: [monitoring, traefik-internal]
     ingressClass: traefik-internal
     defaultTLSResourcesNamespace: traefik-internal   # TLSStores aren't filtered by class
 
