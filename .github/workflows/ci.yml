@@ -42,12 +42,9 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.15"
-      # TODO: re-enable once ansible.posix installs from Git, not Galaxy (its 503s blocked every PR).
-      # The job stays: the main ruleset requires a check named "ansible".
-      # - run: pip install ansible-core==2.22.1 ansible-lint==26.11.1
-      # - run: ansible-galaxy collection install -r requirements.yml -p collections
-      # - run: ansible-lint # production profile, includes --syntax-check (see .ansible-lint)
-      - run: echo "ansible-lint disabled for now (TODO in ci.yml)"
+      - run: pip install ansible-core==2.22.1 ansible-lint==26.11.1
+      - run: ansible-galaxy collection install -r requirements.yml -p collections
+      - run: ansible-lint
 
   kubernetes:
     runs-on: ubuntu-26.04

@@ -137,8 +137,6 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   CI. Not Dependabot (no Argo CD or regex managers). Self-host it later, in Actions as our own
   GitHub App (TODO in `.github/renovate.json`); not with `GITHUB_TOKEN` (its PRs don't trigger
   checks) or a PAT (long-lived, all the owner's rights).
-- **ansible-lint off in CI for now.** Galaxy outages blocked every PR. Restore it once collections
-  come from Git.
 
 ## Bootstrap
 
