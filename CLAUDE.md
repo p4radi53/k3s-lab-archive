@@ -60,6 +60,7 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 | `ansible/` | `harden.yml` → `preflight.yml` → `k3s.yml` → `bootstrap.yml` (Secrets, CCM, Argo CD + `root` app) |
 | `kubernetes/argocd/` | One Argo CD Application per file; `platform.yaml` holds the `platform` AppProject, the locked `default` one and `root` (which syncs this folder, itself included) |
 | `kubernetes/<app>/` | Helm `values.yaml` or plain manifests referenced by those Applications |
+| `kubernetes/tenants/<ns>/` | Tenant namespaces with their quota and limits, synced by the `tenants` app |
 | `.github/workflows/` | `ci.yml` static checks; `commits.yml` lints commits + PR title |
 | `.github/commitlint/` | commitlint config (allowed scopes) and its pinned npm packages |
 | `.github/rulesets/` | `main` ruleset as JSON + `apply.sh` (run by the user after the PR merges) |
@@ -75,7 +76,8 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 - Child apps poll every ~3 min; to sync now:
   `kubectl -n argocd annotate application <app> argocd.argoproj.io/refresh=normal --overwrite`
 - The demo app (code, manifests, image tag bumps) lives in `p4radi53/k3s-lab-demo`; its Argo CD
-  Application and AppProject are in `kubernetes/argocd/demo.yaml`.
+  Application and AppProject are in `kubernetes/argocd/demo.yaml`; its namespace, quota and limits
+  in `kubernetes/tenants/demo/`.
 - Run `jj git fetch && jj rebase -d main` before starting and again before pushing.
 - CI never touches the cluster; Terraform and Ansible are run by hand from the Mac.
 

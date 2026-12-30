@@ -9,8 +9,6 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: demo
-  clusterResourceWhitelist:
-    - {group: "", kind: Namespace, name: demo}
   namespaceResourceWhitelist:
     - {group: apps, kind: Deployment}
     - {group: "", kind: Service}
@@ -35,5 +33,6 @@ spec:
     automated:
       prune: true
       selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
+    retry:
+      limit: 10
+      backoff: {duration: 30s, factor: 2, maxDuration: 5m}

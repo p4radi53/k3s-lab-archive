@@ -114,6 +114,10 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   `demo`. Not the bump in this repo: no bypass can be limited to one file, so the bot could have
   rewritten any manifest. Not the GitHub Actions app as the bypass: any workflow pushed to any
   branch acts as it.
+- **Tenant namespaces belong to the platform (`kubernetes/tenants/`), not to the tenant's repo.**
+  The namespace, its labels, ResourceQuota and LimitRange are what fence a tenant in, so the tenant
+  must not be able to change them; its AppProject allows no cluster-scoped kinds. Not
+  `CreateNamespace=true` in the tenant's Application (an unmanaged namespace with no quota).
 - **Renovate through Mend's hosted GitHub App for now; every PR merged by hand.** One config covers
   Argo CD charts and their copies in CI, k3s and the Tailscale apt pin, and an App's PRs trigger
   CI. Not Dependabot (no Argo CD or regex managers). Self-host it later, in Actions as our own
