@@ -230,6 +230,10 @@ grafana:
     resources:
       requests: {cpu: 10m, memory: 96Mi}
       limits: {memory: 192Mi}
+    dashboards:
+      resource: configmap   # "both" lets Grafana read every Secret in the cluster
+    datasources:
+      resource: configmap
   admin:
     existingSecret: grafana-admin
     userKey: admin-user
@@ -290,6 +294,12 @@ prometheusOperator:
 
 kube-state-metrics:
   nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}
+  # The chart's default list without secrets: that collector needs read access to every Secret.
+  collectors: [certificatesigningrequests, configmaps, cronjobs, daemonsets, deployments, endpointslices,
+    horizontalpodautoscalers, ingresses, jobs, leases, limitranges, mutatingwebhookconfigurations,
+    namespaces, networkpolicies, nodes, persistentvolumeclaims, persistentvolumes,
+    poddisruptionbudgets, pods, replicasets, replicationcontrollers, resourcequotas, services,
+    statefulsets, storageclasses, validatingwebhookconfigurations, volumeattachments]
   metricLabelsAllowlist:
     - nodes=[workload]
   resources:
