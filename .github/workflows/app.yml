@@ -59,19 +59,32 @@ jobs:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
+    environment: deploy
     permissions:
-      contents: write
+      contents: read
     steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
 
       - name: Bump image tag in kubernetes/demo
         env:
           NEW_IMAGE: ${{ env.IMAGE }}:${{ needs.build.outputs.tag }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
         run: |
           sed -i -E "s|image: ${IMAGE}:.*|image: ${NEW_IMAGE}|" kubernetes/demo/deployment.yaml
           git diff --exit-code --quiet && { echo "tag unchanged"; exit 0; }
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bot_id="$(gh api "/users/${BOT}" --jq .id)"
+          git config user.name "${BOT}"
+          git config user.email "${bot_id}+${BOT}@users.noreply.github.com"
           git commit -am "chore(demo): deploy ${NEW_IMAGE##*:}"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
           exit 1

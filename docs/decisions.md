@@ -100,8 +100,9 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 - **jj, one workspace per agent.** jj snapshots the working copy, so two agents in one folder would
   mix their changes.
 - **`main` only through PRs with green CI; no admin bypass.** Agents use the user's credentials, so
-  a bypass would be theirs too. Only the GitHub Actions app bypasses, for the image tag bump. Not
-  required approvals (you can't approve your own PR), nor bot PRs (PRs opened with `GITHUB_TOKEN`
+  a bypass would be theirs too. Only our own `k3s-lab-bot` app bypasses, for the image tag bump; its
+  key sits in the `deploy` environment, usable only by runs on `main`. Not the GitHub Actions app:
+  any workflow pushed to any branch acts as it. Not required approvals (you can't approve your own PR), nor bot PRs (PRs opened with `GITHUB_TOKEN`
   don't trigger the checks).
 - **Renovate through Mend's hosted GitHub App for now; every PR merged by hand.** One config covers
   Argo CD charts and their copies in CI, k3s, the Tailscale apt pin and pip-compile hashes, and an

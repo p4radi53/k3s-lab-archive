@@ -43,7 +43,7 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
   `feat(backups): Velero daily backups`). One change per commit: if the subject needs "+" or
   "and" for two things, split it. The body says why, wrapped at 100.
 - **Never push to `main`; open a PR.** The `main` ruleset (`.github/rulesets/main.json`) rejects
-  direct pushes and needs the 6 CI checks green; nobody bypasses it except the `app.yml` bot.
+  direct pushes and needs the 6 CI checks green; only the `k3s-lab-bot` app (tag bump) bypasses it.
   Never merge a PR yourself (`gh pr merge`, auto-merge): the user merges. Changing the ruleset =
   edit the JSON in a PR, then the user runs `.github/rulesets/apply.sh`.
 - **Privacy:** don't send the user's personal details (email etc.) to external services. The
