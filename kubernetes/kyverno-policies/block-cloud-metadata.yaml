@@ -64,6 +64,9 @@ spec:
       - key: app.kubernetes.io/name
         operator: NotIn
         values: [hcloud-csi, hcloud-cloud-controller-manager]   # they read their server ID and networks from the metadata service
+      - key: lab.p4radi53.com/egress
+        operator: NotIn
+        values: [restricted]
   policyTypes: [Egress]
   egress:
     - to:

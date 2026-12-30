@@ -7,6 +7,9 @@ spec:
   valuesContent: |-
     nodeSelector:
       kubernetes.io/hostname: k3s-lab-main
+    deployment:
+      podLabels:
+        lab.p4radi53.com/egress: restricted
     providers:
       kubernetesIngress:
         ingressClass: traefik  # both Traefiks share one controller name; without this it serves every class
