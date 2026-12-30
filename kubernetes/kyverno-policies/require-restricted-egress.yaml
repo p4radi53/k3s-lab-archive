@@ -1,0 +1,41 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-restricted-egress
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [demo, minecraft]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets"]   # not replicasets: unlabelled old ones must still scale down
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+  variables:
+    - name: podLabels
+      expression: >-
+        (object.kind == 'Pod' ? object.metadata.?labels :
+        object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.?metadata.?labels :
+        object.spec.template.?metadata.?labels).orValue({})
+  validations:
+    - expression: "variables.podLabels[?'lab.p4radi53.com/egress'].orValue('') == 'restricted'"
+      message: pods in internet-facing namespaces must carry lab.p4radi53.com/egress=restricted

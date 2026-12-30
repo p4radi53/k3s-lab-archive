@@ -10,7 +10,7 @@ spec:
     matchLabels: {app: minecraft}
   template:
     metadata:
-      labels: {app: minecraft}
+      labels: {app: minecraft, lab.p4radi53.com/egress: restricted}
     spec:
       nodeSelector: {workload: minecraft}
       tolerations:

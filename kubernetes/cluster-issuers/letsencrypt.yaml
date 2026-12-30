@@ -11,6 +11,9 @@ spec:
       - http01:
           ingress:
             ingressClassName: traefik
+            podTemplate:
+              metadata:
+                labels: {lab.p4radi53.com/egress: restricted}
 ---
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
@@ -25,3 +28,6 @@ spec:
       - http01:
           ingress:
             ingressClassName: traefik
+            podTemplate:
+              metadata:
+                labels: {lab.p4radi53.com/egress: restricted}

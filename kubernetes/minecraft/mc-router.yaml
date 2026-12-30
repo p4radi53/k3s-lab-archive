@@ -51,7 +51,7 @@ spec:
     matchLabels: {app: mc-router}
   template:
     metadata:
-      labels: {app: mc-router}
+      labels: {app: mc-router, lab.p4radi53.com/egress: restricted}
     spec:
       serviceAccountName: mc-router
       nodeSelector: {kubernetes.io/hostname: k3s-lab-worker-1}   # its public IP is the DNS record and has the firewall rule
