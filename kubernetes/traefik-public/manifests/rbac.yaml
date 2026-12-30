@@ -39,9 +39,6 @@ subjects:
   - kind: ServiceAccount
     name: traefik
     namespace: traefik-public
-  - kind: ServiceAccount   # the bundled k3s Traefik, until Ansible disables it
-    name: traefik
-    namespace: kube-system
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -66,9 +63,6 @@ subjects:
   - kind: ServiceAccount
     name: traefik
     namespace: traefik-public
-  - kind: ServiceAccount   # the bundled k3s Traefik, until Ansible disables it
-    name: traefik
-    namespace: kube-system
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -93,6 +87,3 @@ subjects:
   - kind: ServiceAccount
     name: traefik
     namespace: traefik-public
-  - kind: ServiceAccount   # the bundled k3s Traefik, until Ansible disables it
-    name: traefik
-    namespace: kube-system
