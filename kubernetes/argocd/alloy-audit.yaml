@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: alloy-audit
+  namespace: argocd
+spec:
+  project: platform
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: alloy
+      targetRevision: 1.17.0
+      helm:
+        releaseName: alloy-audit
+        valueFiles:
+          - $values/kubernetes/alloy-audit/values.yaml
+    - repoURL: https://github.com/p4radi53/k3s-lab.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/p4radi53/k3s-lab.git
+      targetRevision: main
+      path: kubernetes/alloy-audit/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 30s, factor: 2, maxDuration: 5m}

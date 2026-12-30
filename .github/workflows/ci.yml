@@ -137,6 +137,13 @@ jobs:
             -f kubernetes/alloy/values.yaml \
             | tee "$RUNNER_TEMP/rendered/alloy.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
+      - name: alloy-audit chart with our values
+        run: |
+          helm repo add grafana https://grafana.github.io/helm-charts
+          helm template alloy-audit grafana/alloy --version 1.17.0 -n kube-system \
+            -f kubernetes/alloy-audit/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/alloy-audit.yaml" \
+            | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: tailscale-operator chart with our values
         run: |
           helm repo add tailscale https://pkgs.tailscale.com/helmcharts

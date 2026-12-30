@@ -1,0 +1,65 @@
+crds:
+  create: false   # the alloy app owns the Alloy CRDs
+
+controller:
+  type: deployment
+  replicas: 1
+  nodeSelector:
+    node-role.kubernetes.io/control-plane: "true"
+  tolerations:
+    - {key: CriticalAddonsOnly, operator: Exists}
+  volumes:
+    extra:
+      - name: audit
+        hostPath: {path: /var/lib/rancher/k3s/server/logs, type: Directory}
+      - name: storage
+        emptyDir: {}
+
+serviceAccount:
+  automountServiceAccountToken: false
+
+rbac:
+  create: false
+
+service:
+  enabled: false
+
+alloy:
+  enableReporting: false
+  storagePath: /var/lib/alloy
+  mounts:
+    extra:
+      - {name: audit, mountPath: /var/lib/rancher/k3s/server/logs, readOnly: true}
+      - {name: storage, mountPath: /var/lib/alloy}
+  securityContext:
+    runAsUser: 0   # audit.log is root's, mode 0600: no other user can read it
+    runAsGroup: 0
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: {drop: [ALL]}
+    seccompProfile: {type: RuntimeDefault}
+  resources:
+    requests: {cpu: 10m, memory: 48Mi}
+    limits: {memory: 128Mi}
+  configMap:
+    content: |
+      loki.source.file "audit" {
+        targets = [{
+          "__path__" = "/var/lib/rancher/k3s/server/logs/audit.log",
+          "job"      = "kube-apiserver-audit",
+          "node"     = "k3s-lab-main",
+        }]
+        tail_from_end = true
+        forward_to    = [loki.write.loki.receiver]
+      }
+
+      loki.write "loki" {
+        endpoint {
+          url = "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
+        }
+      }
+
+configReloader:
+  resources:
+    requests: {cpu: 1m, memory: 16Mi}
+    limits: {memory: 48Mi}

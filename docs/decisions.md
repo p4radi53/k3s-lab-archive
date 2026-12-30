@@ -185,7 +185,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 - **kube-prometheus-stack, Loki (single binary, 7 days) and Alloy, the heavy parts on the worker.**
   Not Loki's scalable modes (object storage, more pods), nor Promtail (deprecated).
 - **Grafana is disposable: no PVC, dashboards and datasources from Git.**
-- **Alloy reads logs through the Kubernetes API.** No privileged pod or hostPath.
+- **Alloy reads pod logs through the Kubernetes API; a second Alloy on main tails the API server's
+  audit log as root, with only that directory mounted read-only.** No privileged pod or hostPath for
+  pod logs. The audit log is a root-only file on main, so its reader needs root; it sits in
+  `kube-system` with no API token, no RBAC and all capabilities dropped. Not the audit webhook
+  backend (one more endpoint the API server depends on; the file stays the record when Loki is down).
 - **Our own alerts for Argo CD, cert-manager, node pressure and OOM kills; Loki's ruler sends to
   the same Alertmanager.** The chart's defaults don't cover these.
 
