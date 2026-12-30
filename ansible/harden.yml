@@ -54,3 +54,39 @@
       ansible.builtin.systemd_service:
         name: ssh
         state: restarted
+
+- name: Tailscale on main
+  hosts: k3s_main
+  become: true
+  vars:
+    tailscale_version: >-
+      {{ lookup('ansible.builtin.file', playbook_dir ~ '/../terraform/variables.tf')
+         | regex_search('variable "tailscale_version" \{[^}]*?default\s*=\s*"([^"]+)"', '\1') | first }}
+    tailscale_repo: https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts['distribution_release'] }}
+
+  tasks:
+    - name: Tailscale apt keyring
+      ansible.builtin.get_url:
+        url: "{{ tailscale_repo }}.noarmor.gpg"
+        dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        mode: "0644"
+
+    - name: Tailscale apt source
+      ansible.builtin.get_url:
+        url: "{{ tailscale_repo }}.tailscale-keyring.list"
+        dest: /etc/apt/sources.list.d/tailscale.list
+        mode: "0644"
+
+    # The upgrade restarts tailscaled, which carries this SSH session: run it detached.
+    - name: Tailscale {{ tailscale_version }}
+      ansible.builtin.apt:
+        name: tailscale={{ tailscale_version }}
+        update_cache: true
+        allow_change_held_packages: true
+      async: 300
+      poll: 10
+
+    - name: Hold Tailscale at the pinned version
+      ansible.builtin.dpkg_selections:
+        name: tailscale
+        selection: hold

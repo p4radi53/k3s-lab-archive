@@ -30,7 +30,7 @@ variable "image" {
 }
 
 variable "tailscale_version" {
-  description = "Pinned Tailscale package version installed on the main node."
+  description = "Pinned Tailscale package version on the main node (cloud-init installs it; ansible/harden.yml upgrades it)."
   type        = string
   default     = "1.106.6"
 }

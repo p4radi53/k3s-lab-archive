@@ -105,7 +105,7 @@
     },
     {
       "customType": "regex",
-      "description": "Tailscale apt package installed by cloud-init",
+      "description": "Tailscale apt package on main (cloud-init installs it, ansible/harden.yml upgrades it)",
       "managerFilePatterns": [
         "/^terraform/variables\\.tf$/"
       ],
@@ -235,7 +235,7 @@
         "deb"
       ],
       "prBodyNotes": [
-        "Applies only to new servers (cloud-init runs once; `user_data` is ignored after creation)."
+        "Merging changes no server: run `ansible/harden.yml` by hand (new servers get it from cloud-init)."
       ]
     },
     {
