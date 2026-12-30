@@ -7,6 +7,8 @@ spec:
   valuesContent: |-
     rbac:
       enabled: false
+    global:
+      checkNewVersion: false
     nodeSelector:
       kubernetes.io/hostname: k3s-lab-main
     deployment:
