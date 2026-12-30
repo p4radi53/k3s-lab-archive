@@ -21,6 +21,9 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 30s, factor: 2, maxDuration: 5m}
     syncOptions:
       - CreateNamespace=true
       - RespectIgnoreDifferences=true   # without it a sync resets replicas and wakes or stops the server

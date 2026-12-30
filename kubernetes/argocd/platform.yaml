@@ -49,6 +49,9 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 30s, factor: 2, maxDuration: 5m}
 ---
 # Argo CD recreates a deleted default project as allow-all: keep it here, locked.
 apiVersion: argoproj.io/v1alpha1
@@ -81,3 +84,6 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 30s, factor: 2, maxDuration: 5m}
