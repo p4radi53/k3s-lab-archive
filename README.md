@@ -149,7 +149,7 @@ The test backup expires after 24h. A `PartiallyFailed` phase means the volume wa
 
 ## Rebuild
 
-Not run yet. Terraform runs only from `/Users/p4radi53/repos/k8s` (state lives there) and needs
+Terraform runs only from `/Users/p4radi53/repos/k8s` (state lives there) and needs
 `HCLOUD_TOKEN`, `CLOUDFLARE_API_TOKEN` and `TF_VAR_cloudflare_account_id` from `~/.env`.
 
 1. `kubectl get pvc -A`: CSI volumes survive `terraform destroy` unless their PVCs are deleted first.
