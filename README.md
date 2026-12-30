@@ -42,15 +42,12 @@ Why things are the way they are: [`docs/decisions.md`](docs/decisions.md).
   echo "59cd4f301122eeee5804db81d0d85d312f5aee5bdd65cb7265f742103a3acad7  kubelogin_darwin_arm64.zip" | shasum -a 256 -c -
   unzip kubelogin_darwin_arm64.zip kubelogin && install -m 0755 kubelogin ~/.local/bin/kubectl-oidc_login
   ```
-- `~/.kube/k3s-lab-break-glass.yaml`: see below.
 
 ## Break-glass
 
 When Dex, GitHub or Bitwarden is down (still needs Tailscale):
 
-- **kubectl:** `KUBECONFIG=~/.kube/k3s-lab-break-glass.yaml kubectl ...` (k3s admin cert,
-  `system:masters`, about a year). Refresh after a rebuild or before it expires:
-  `ansible-playbook k3s.yml --limit k3s_main --tags break-glass`.
+- **kubectl:** `ssh ops@k3s-lab-main sudo k3s kubectl ...` (k3s admin; no admin cert on the Mac).
 - **Grafana:** user `grafana-admin`, password from the `monitoring/grafana-admin` Secret.
 - **Argo CD:** no local admin; use the break-glass kubectl on its Applications.
 - **Turn off OIDC for kubectl:** remove the `kube-apiserver-arg` line from
@@ -147,6 +144,6 @@ Not run yet. Terraform runs only from `/Users/p4radi53/repos/k8s` (state lives t
    `k3s-agent-token`, or Minecraft nodes can't join.
 7. Point `*.int.lab` at traefik-internal's new tailnet IP
    (`kubectl -n traefik-internal get svc traefik-internal -o jsonpath='{.status.loadBalancer.ingress[0].ip}'`).
-   Use the break-glass kubeconfig until Dex is up.
+   Use the break-glass kubectl until Dex is up.
 8. Once Argo CD has synced Velero, restore what isn't in Git, per namespace (Secrets come back
    from Bitwarden, not from the backup): see Backups below.

@@ -198,10 +198,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 - **Argo CD logs in through Dex; its config stays in `ansible/bootstrap.yml`.** Moving Argo CD under
   its own management means removing its k3s HelmChart, which uninstalls it. Not Argo CD's bundled
   Dex (a second Dex), nor patching argocd-cm from Git (helm-controller and Argo CD would fight).
-- **Break-glass: the k3s admin-cert kubeconfig in its own file, plus the local Grafana admin.**
-  They need only Tailscale, not Dex, GitHub or Bitwarden. No local Argo CD admin: its password
-  skipped SSO and 2FA, argocd-server accepts traffic from every pod, and kubectl can do anything
-  it could.
+- **Break-glass: `k3s kubectl` on main over SSH, plus the local Grafana admin.** They need only
+  Tailscale, not Dex, GitHub or Bitwarden. Not the admin-cert kubeconfig on the Mac: a copied file
+  is a year of `system:masters` that only a CA rotation revokes; an SSH key comes off
+  `authorized_keys`. No local Argo CD admin: its password skipped SSO and 2FA, argocd-server
+  accepts traffic from every pod, and kubectl can do anything it could.
 - **OAuth secret names: `<issuer>-oauth-client-<part>`** (e.g. `dex-grafana-oauth-client-secret`).
   The name says where the client is registered.
 

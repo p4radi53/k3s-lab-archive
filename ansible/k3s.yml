@@ -160,32 +160,6 @@
         src: /etc/rancher/k3s/k3s.yaml
       register: k3s_kubeconfig
       no_log: true
-      tags: [break-glass]
-
-    - name: Save break-glass admin kubeconfig on this Mac (~/.kube/k3s-lab-break-glass.yaml)
-      ansible.builtin.copy:
-        dest: "~/.kube/k3s-lab-break-glass.yaml"
-        mode: "0600"
-        content: >-
-          {{ k3s_kubeconfig.content | b64decode
-             | replace('https://127.0.0.1:6443', 'https://' ~ inventory_hostname ~ ':6443')
-             | replace(': default', ': k3s-lab-break-glass') }}
-      delegate_to: localhost
-      become: false
-      no_log: true
-      tags: [break-glass]
-
-    - name: Read the admin certificate's end date
-      ansible.builtin.command: openssl x509 -noout -enddate -in /var/lib/rancher/k3s/server/tls/client-admin.crt
-      register: admin_cert_end
-      changed_when: false
-      check_mode: false
-      tags: [break-glass]
-
-    - name: Show when the break-glass kubeconfig stops working
-      ansible.builtin.debug:
-        msg: "Break-glass admin cert {{ admin_cert_end.stdout }} (refresh before then: --tags break-glass)"
-      tags: [break-glass]
 
     - name: Save daily kubeconfig on this Mac (~/.kube/k3s-lab.yaml, login through Dex)
       ansible.builtin.copy:
