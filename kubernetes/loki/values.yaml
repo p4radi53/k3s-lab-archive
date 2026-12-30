@@ -95,7 +95,7 @@ extraObjects:
                 labels: {severity: warning}
                 annotations:
                   summary: Over 100 error/fatal/panic log lines per 5 minutes
-                  description: 'Normal is at most ~12 per 5m (Dec 2026). Find the noisy pod in Grafana Explore: sum by (pod) (count_over_time({namespace="<ns>"} |~ "(?i)error" [5m]))'
+                  description: 'Normal is at most about 12 per 5m (Dec 2026). Find the noisy pod in Grafana Explore: sum by (pod) (count_over_time({namespace="<ns>"} |~ "(?i)error" [5m]))'
               - alert: LogPanic
                 expr: |
                   sum by (namespace, pod, container) (
