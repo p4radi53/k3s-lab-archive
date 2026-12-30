@@ -118,6 +118,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   The namespace, its labels, ResourceQuota and LimitRange are what fence a tenant in, so the tenant
   must not be able to change them; its AppProject allows no cluster-scoped kinds. Not
   `CreateNamespace=true` in the tenant's Application (an unmanaged namespace with no quota).
+- **The `bitwarden` ClusterSecretStore serves only namespaces labelled `lab.p4radi53.com/platform`.**
+  It reads (and can write) every platform secret, so a tenant must never reach it; tenants will
+  get their own Bitwarden project and a namespaced SecretStore. An allowlist, so a namespace
+  nobody labelled fails closed. Not "no tenant label" (a namespace that forgot the label would
+  get everything), nor a list of names in the store.
 - **Renovate through Mend's hosted GitHub App for now; every PR merged by hand.** One config covers
   Argo CD charts and their copies in CI, k3s and the Tailscale apt pin, and an App's PRs trigger
   CI. Not Dependabot (no Argo CD or regex managers). Self-host it later, in Actions as our own

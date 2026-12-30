@@ -58,8 +58,9 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 |---|---|
 | `terraform/` | Hetzner network, firewalls (by label), servers, cloud-init (`cloud-init/main.sh.tftpl`) |
 | `ansible/` | `harden.yml` → `preflight.yml` → `k3s.yml` → `bootstrap.yml` (Secrets, CCM, Argo CD + `root` app) |
-| `kubernetes/argocd/` | One Argo CD Application per file; `platform.yaml` holds the `platform` AppProject, the locked `default` one and `root` (which syncs this folder, itself included) |
+| `kubernetes/argocd/` | One Argo CD Application per file; `platform.yaml` holds the `platform` AppProject, the locked `default` one, `root` and the `platform` app (which syncs this folder, itself included) |
 | `kubernetes/<app>/` | Helm `values.yaml` or plain manifests referenced by those Applications |
+| `kubernetes/platform/` | Synced by the `platform` app: labels unmanaged platform namespaces `lab.p4radi53.com/platform`; only those may use the `bitwarden` ClusterSecretStore |
 | `kubernetes/tenants/<ns>/` | Tenant namespaces with their quota, limits, RoleBinding and public Traefik's Secret access, synced by the `tenants` app |
 | `.github/workflows/` | `ci.yml` static checks; `commits.yml` lints commits + PR title |
 | `.github/commitlint/` | commitlint config (allowed scopes) and its pinned npm packages |
