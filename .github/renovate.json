@@ -19,17 +19,6 @@
   },
   "automerge": false,
   "prConcurrentLimit": 5,
-  "ignorePaths": [
-    "kubernetes/demo/**"
-  ],
-  "pip_requirements": {
-    "enabled": false
-  },
-  "pip-compile": {
-    "managerFilePatterns": [
-      "/^app/requirements\\.txt$/"
-    ]
-  },
   "argocd": {
     "managerFilePatterns": [
       "/^kubernetes/argocd/.+\\.yaml$/"
@@ -142,12 +131,6 @@
   ],
   "packageRules": [
     {
-      "matchPackageNames": [
-        "ghcr.io/p4radi53/k3s-lab-demo"
-      ],
-      "enabled": false
-    },
-    {
       "matchManagers": [
         "github-actions"
       ],
@@ -188,27 +171,6 @@
         "velero/velero-plugin-for-aws"
       ],
       "allowedVersions": "<1.15"
-    },
-    {
-      "matchManagers": [
-        "dockerfile"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch",
-        "digest"
-      ],
-      "groupName": "Docker images"
-    },
-    {
-      "matchManagers": [
-        "pip-compile"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
-      "groupName": "Python dependencies"
     },
     {
       "matchManagers": [
@@ -284,21 +246,6 @@
       ],
       "prBodyNotes": [
         "Renovate can't compute the release asset's SHA256: update the matching `*_SHA256` in `ci.yml` in this PR, or CI fails."
-      ]
-    },
-    {
-      "matchDepNames": [
-        "python"
-      ],
-      "matchManagers": [
-        "dockerfile"
-      ],
-      "matchUpdateTypes": [
-        "major",
-        "minor"
-      ],
-      "prBodyNotes": [
-        "Also bump `--python-version` in `app/requirements.txt`'s header and regenerate it."
       ]
     },
     {

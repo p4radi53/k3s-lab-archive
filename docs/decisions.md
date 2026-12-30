@@ -100,15 +100,19 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 - **jj, one workspace per agent.** jj snapshots the working copy, so two agents in one folder would
   mix their changes.
 - **`main` only through PRs with green CI; no admin bypass.** Agents use the user's credentials, so
-  a bypass would be theirs too. Only our own `k3s-lab-bot` app bypasses, for the image tag bump; its
-  key sits in the `deploy` environment, usable only by runs on `main`. Not the GitHub Actions app:
-  any workflow pushed to any branch acts as it. Not required approvals (you can't approve your own PR), nor bot PRs (PRs opened with `GITHUB_TOKEN`
-  don't trigger the checks).
+  a bypass would be theirs too. Not required approvals (you can't approve your own PR), nor bot
+  PRs (PRs opened with `GITHUB_TOKEN` don't trigger the checks).
+- **The demo app and its image tag bumps live in `p4radi53/k3s-lab-demo`; its Argo CD AppProject
+  allows only Deployments, Services, Ingresses and NetworkPolicies in `demo`.** The `k3s-lab-bot`
+  app commits each new tag there, past that repo's ruleset; a leaked bot key then reaches only
+  `demo`. Not the bump in this repo: no bypass can be limited to one file, so the bot could have
+  rewritten any manifest. Not the GitHub Actions app as the bypass: any workflow pushed to any
+  branch acts as it.
 - **Renovate through Mend's hosted GitHub App for now; every PR merged by hand.** One config covers
-  Argo CD charts and their copies in CI, k3s, the Tailscale apt pin and pip-compile hashes, and an
-  App's PRs trigger CI. Not Dependabot (no Argo CD, regex or pip-compile managers). Self-host it
-  later, in Actions as our own GitHub App (TODO in `.github/renovate.json`); not with
-  `GITHUB_TOKEN` (its PRs don't trigger checks) or a PAT (long-lived, all the owner's rights).
+  Argo CD charts and their copies in CI, k3s and the Tailscale apt pin, and an App's PRs trigger
+  CI. Not Dependabot (no Argo CD or regex managers). Self-host it later, in Actions as our own
+  GitHub App (TODO in `.github/renovate.json`); not with `GITHUB_TOKEN` (its PRs don't trigger
+  checks) or a PAT (long-lived, all the owner's rights).
 - **ansible-lint off in CI for now.** Galaxy outages blocked every PR. Restore it once collections
   come from Git.
 

@@ -60,8 +60,7 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 | `ansible/` | `harden.yml` → `preflight.yml` → `k3s.yml` → `bootstrap.yml` (Secrets, CCM, Argo CD + `root` app) |
 | `kubernetes/argocd/` | One Argo CD Application per file; the `root` app syncs this folder |
 | `kubernetes/<app>/` | Helm `values.yaml` or plain manifests referenced by those Applications |
-| `app/` | Demo FastAPI app (image to `ghcr.io/p4radi53/k3s-lab-demo`) |
-| `.github/workflows/` | `ci.yml` static checks; `commits.yml` lints commits + PR title; `app.yml` builds the demo image and bumps its tag |
+| `.github/workflows/` | `ci.yml` static checks; `commits.yml` lints commits + PR title |
 | `.github/commitlint/` | commitlint config (allowed scopes) and its pinned npm packages |
 | `.github/rulesets/` | `main` ruleset as JSON + `apply.sh` (run by the user after the PR merges) |
 | `README.md` | Diagram, kubectl, break-glass, rebuild |
@@ -74,9 +73,9 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
   Adding an app = adding one file in `kubernetes/argocd/`.
 - Child apps poll every ~3 min; to sync now:
   `kubectl -n argocd annotate application <app> argocd.argoproj.io/refresh=normal --overwrite`
-- Changes to `app/` on main: the `app` workflow's bot commits a new image tag to
-  `kubernetes/demo/deployment.yaml`. So `main` moves under you: run
-  `jj git fetch && jj rebase -d main` before starting and again before pushing.
+- The demo app (code, manifests, image tag bumps) lives in `p4radi53/k3s-lab-demo`; its Argo CD
+  Application and AppProject are in `kubernetes/argocd/demo.yaml`.
+- Run `jj git fetch && jj rebase -d main` before starting and again before pushing.
 - CI never touches the cluster; Terraform and Ansible are run by hand from the Mac.
 
 ## Cluster constraints

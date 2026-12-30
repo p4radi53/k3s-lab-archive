@@ -1,14 +1,33 @@
 apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: demo
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://github.com/p4radi53/k3s-lab-demo.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: demo
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace, name: demo}
+  namespaceResourceWhitelist:
+    - {group: apps, kind: Deployment}
+    - {group: "", kind: Service}
+    - {group: networking.k8s.io, kind: Ingress}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+---
+apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: demo
   namespace: argocd
 spec:
-  project: default
+  project: demo
   source:
-    repoURL: https://github.com/p4radi53/k3s-lab.git
+    repoURL: https://github.com/p4radi53/k3s-lab-demo.git
     targetRevision: main
-    path: kubernetes/demo
+    path: kubernetes
   destination:
     server: https://kubernetes.default.svc
     namespace: demo
