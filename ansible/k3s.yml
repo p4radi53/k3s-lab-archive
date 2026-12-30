@@ -91,6 +91,8 @@
       register: traefik_crd_release
       changed_when: "'deleted' in traefik_crd_release.stdout"
 
+    # Changing agent-token on a running server fails every second restart (k3s#15181): then run
+    # k3s token rotate with --token and --new-token both set to the current server token.
     - name: K3s server config
       ansible.builtin.copy:
         dest: /etc/rancher/k3s/config.yaml
