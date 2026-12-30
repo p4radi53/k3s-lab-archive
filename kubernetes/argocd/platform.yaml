@@ -49,3 +49,17 @@ spec:
     automated:
       prune: true
       selfHeal: true
+---
+# Argo CD recreates a deleted default project as allow-all: keep it here, locked.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: argocd
+spec:
+  sourceRepos: []
+  sourceNamespaces: []
+  destinations: []
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - {group: "*", kind: "*"}
