@@ -88,7 +88,7 @@ spec:
             - {name: BACKUP_INTERVAL, value: 6h}
             - {name: INITIAL_DELAY, value: 5m}
             - {name: PAUSE_IF_NO_PLAYERS, value: "true"}
-            - {name: PRUNE_BACKUPS_DAYS, value: "7"}
+            - {name: PRUNE_BACKUPS_DAYS, value: "365"}
             - {name: RCON_HOST, value: localhost}
             - {name: RCON_PASSWORD_FILE, value: /run/secrets/minecraft/rcon-password}
             - {name: RCLONE_REMOTE, value: r2}
