@@ -12,11 +12,6 @@ spec:
     background:
       enabled: true
   matchConstraints:
-    namespaceSelector:
-      matchExpressions:
-        - key: kubernetes.io/metadata.name
-          operator: In
-          values: [demo, minecraft, traefik-public]
     resourceRules:
       - apiGroups: [""]
         apiVersions: ["v1"]
@@ -31,11 +26,17 @@ spec:
         operations: ["CREATE", "UPDATE"]
         resources: ["jobs", "cronjobs"]
   variables:
+    - name: inScope
+      expression: >-
+        'lab.p4radi53.com/tenant' in namespaceObject.metadata.?labels.orValue({}) ||
+        namespaceObject.metadata.name in ['minecraft', 'traefik-public']
     - name: podLabels
       expression: >-
         (object.kind == 'Pod' ? object.metadata.?labels :
         object.kind == 'CronJob' ? object.spec.jobTemplate.spec.template.?metadata.?labels :
         object.spec.template.?metadata.?labels).orValue({})
   validations:
-    - expression: "variables.podLabels[?'lab.p4radi53.com/egress'].orValue('') == 'restricted'"
-      message: pods in internet-facing namespaces must carry lab.p4radi53.com/egress=restricted
+    - expression: >-
+        !variables.inScope ||
+        variables.podLabels[?'lab.p4radi53.com/egress'].orValue('') == 'restricted'
+      message: pods in tenant and internet-facing namespaces must carry lab.p4radi53.com/egress=restricted
