@@ -134,8 +134,11 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 
 ## Ingress and TLS
 
-- **Bundled Traefik on hostPort 80/443 on main.** A Hetzner load balancer costs money. Accepted:
-  ingress is a single point of failure.
+- **Public Traefik from the upstream chart in `traefik-public`, on hostPort 80/443 on main; k3s's
+  bundled Traefik is disabled.** A Hetzner load balancer costs money. In `kube-system` Traefik sat
+  next to the Hetzner tokens and couldn't watch its own namespace (for the Ingress status) without
+  reading them. The `traefik-public` app owns the traefik.io CRDs. Accepted: ingress is a single
+  point of failure.
 - **Public Traefik reads Secrets only in the namespaces it serves (`demo`) and `traefik-public`,
   which holds its middlewares; our own RBAC replaces the chart's.** The chart's ClusterRole reads
   every Secret, and `kube-system` holds the Hetzner tokens. Not the chart's `rbac.namespaced`: it

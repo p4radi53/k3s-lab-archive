@@ -63,6 +63,10 @@ spec:
       expression: >-
         object.metadata.namespace == 'minecraft' &&
         variables.podLabels[?'app'].orValue('') == 'mc-router'
+    - name: isPublicTraefik
+      expression: >-
+        object.metadata.namespace == 'traefik-public' &&
+        variables.podLabels[?'app.kubernetes.io/name'].orValue('') == 'traefik'
     - name: safeSysctls
       expression: >-
         ['kernel.shm_rmid_forced', 'net.ipv4.ip_local_port_range', 'net.ipv4.ip_unprivileged_port_start',
@@ -99,11 +103,13 @@ spec:
         .all(cap, cap in variables.baselineCapabilities)).map(c, c.name).join(', ')
     - expression: >-
         variables.containers.all(c, c.?ports.orValue([]).all(p, p.?hostPort.orValue(0) == 0 ||
-        (variables.isMcRouter && p.hostPort == 25565)))
+        (variables.isMcRouter && p.hostPort == 25565) ||
+        (variables.isPublicTraefik && p.hostPort in [80, 443])))
       messageExpression: >-
         'hostPorts are not allowed: ' + variables.containers.filter(c,
         !c.?ports.orValue([]).all(p, p.?hostPort.orValue(0) == 0 ||
-        (variables.isMcRouter && p.hostPort == 25565))).map(c, c.name).join(', ')
+        (variables.isMcRouter && p.hostPort == 25565) ||
+        (variables.isPublicTraefik && p.hostPort in [80, 443]))).map(c, c.name).join(', ')
     - expression: >-
         !variables.podSpec.?securityContext.?windowsOptions.?hostProcess.orValue(false) &&
         !variables.containers.exists(c, c.?securityContext.?windowsOptions.?hostProcess.orValue(false))

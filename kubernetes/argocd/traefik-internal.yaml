@@ -11,7 +11,7 @@ spec:
       targetRevision: 43.4.0
       helm:
         releaseName: traefik-internal
-        skipCrds: true   # traefik.io CRDs belong to k3s's traefik-crd HelmChart; don't take them over
+        skipCrds: true   # the traefik-public app owns the traefik.io CRDs
         valueFiles:
           - $values/kubernetes/traefik-internal/values.yaml
     - repoURL: https://github.com/p4radi53/k3s-lab.git

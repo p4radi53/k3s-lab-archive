@@ -120,6 +120,12 @@ jobs:
           helm template traefik-internal traefik/traefik --version 43.4.0 -n traefik-internal --skip-crds \
             -f kubernetes/traefik-internal/values.yaml \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
+      - name: traefik-public chart with our values
+        run: |
+          helm repo add traefik https://traefik.github.io/charts
+          helm template traefik traefik/traefik --version 43.4.0 -n traefik-public --skip-crds --api-versions monitoring.coreos.com/v1 \
+            -f kubernetes/traefik-public/values.yaml \
+            | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: dex chart with our values
         run: |
           helm repo add dex https://charts.dexidp.io

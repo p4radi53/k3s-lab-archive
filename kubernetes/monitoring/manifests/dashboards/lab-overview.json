@@ -1784,7 +1784,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "topk(15, sum by (ClientHost) (count_over_time({namespace=\"kube-system\", app=\"traefik\"} |= \"ClientHost\" | json [$__range])))",
+          "expr": "topk(15, sum by (ClientHost) (count_over_time({namespace=\"traefik-public\", app=\"traefik\"} |= \"ClientHost\" | json [$__range])))",
           "legendFormat": "",
           "queryType": "instant"
         }
@@ -1861,7 +1861,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "topk(15, sum by (request_User_Agent) (count_over_time({namespace=\"kube-system\", app=\"traefik\"} |= \"ClientHost\" | json [$__range])))",
+          "expr": "topk(15, sum by (request_User_Agent) (count_over_time({namespace=\"traefik-public\", app=\"traefik\"} |= \"ClientHost\" | json [$__range])))",
           "legendFormat": "",
           "queryType": "instant"
         }

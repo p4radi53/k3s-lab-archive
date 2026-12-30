@@ -96,8 +96,8 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
   `traefik-internal`): `https://{grafana,prometheus,alertmanager,argocd}.int.lab.p4radi53.com`,
   traefik-internal's dashboard at `https://traefik-internal.int.lab.p4radi53.com/dashboard/`.
   Demo: https://demo.lab.p4radi53.com.
-- Two Traefiks: public `traefik` (kube-system) and `traefik-internal`. Internal UIs use
-  `ingressClassName: traefik-internal`; never drop either one's `ingressClass` pin.
+- Two Traefiks: public `traefik` (namespace `traefik-public`) and `traefik-internal`. Internal UIs
+  use `ingressClassName: traefik-internal`; never drop either one's `ingressClass` pin.
 
 ## Validate locally (same as CI, `.github/workflows/ci.yml`)
 

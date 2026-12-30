@@ -1,3 +1,4 @@
+# Keeps the bundled k3s Traefik in kube-system serving until Ansible disables it: deleting this first takes the public sites down.
 apiVersion: helm.cattle.io/v1
 kind: HelmChartConfig
 metadata:
@@ -62,3 +63,27 @@ spec:
         headers:
           names:
             User-Agent: keep
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: traefik-egress
+  namespace: kube-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: traefik
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.0.1.10/32   # main's private IP: the API server; policies match after the Service's DNAT
+      ports:
+        - {port: 6443, protocol: TCP}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: demo
+      ports:
+        - {port: 8000, protocol: TCP}
+        - {port: 8089, protocol: TCP}   # cert-manager's HTTP-01 solver

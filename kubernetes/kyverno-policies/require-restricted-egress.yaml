@@ -16,7 +16,7 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [demo, minecraft]
+          values: [demo, minecraft, traefik-public]
     resourceRules:
       - apiGroups: [""]
         apiVersions: ["v1"]

@@ -1,0 +1,79 @@
+nodeSelector:
+  kubernetes.io/hostname: k3s-lab-main
+
+tolerations:
+  - {key: CriticalAddonsOnly, operator: Exists}
+
+deployment:
+  replicas: 1
+  podLabels:
+    lab.p4radi53.com/egress: restricted
+
+updateStrategy:          # only one pod can hold a hostPort: replace, don't surge
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+    maxSurge: 0
+
+resources:
+  requests: {cpu: 10m, memory: 48Mi}
+  limits: {memory: 128Mi}
+
+rbac:
+  enabled: false   # the chart's ClusterRole reads every Secret; ours is in manifests/rbac.yaml
+
+global:
+  checkNewVersion: false
+
+ingressClass:
+  enabled: true
+  isDefaultClass: false
+  name: traefik
+
+providers:
+  kubernetesIngress:
+    namespaces: [demo, traefik-public]  # a new public app also needs a Role in rbac.yaml and a rule in traefik-egress
+    ingressClass: traefik   # both Traefiks share one controller name; without this it serves every class
+  kubernetesCRD:
+    namespaces: [traefik-public]
+    defaultTLSResourcesNamespace: traefik-public   # TLSStores aren't filtered by class
+
+ports:
+  web:
+    hostPort: 80
+    asDefault: true        # web too: cert-manager's HTTP-01 solver Ingress must stay on :80
+    allowACMEByPass: true  # keep /.well-known/acme-challenge/ on HTTP for cert-manager's solver
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    hostPort: 443
+    asDefault: true        # else every Ingress is also served on the metrics port
+    http:
+      middlewares:
+        - traefik-public-ratelimit@kubernetescrd
+        - traefik-public-inflightreq@kubernetescrd
+        - traefik-public-hsts@kubernetescrd
+
+service:
+  spec:
+    type: ClusterIP
+
+metrics:
+  prometheus:
+    addRoutersLabels: true
+    service:
+      enabled: true
+    serviceMonitor:
+      enabled: true
+
+accessLog:
+  enabled: true
+  format: json
+  fields:
+    headers:
+      names:
+        User-Agent: keep

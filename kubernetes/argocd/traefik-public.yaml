@@ -5,14 +5,29 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  source:
-    repoURL: https://github.com/p4radi53/k3s-lab.git
-    targetRevision: main
-    path: kubernetes/traefik-public
+  sources:
+    - repoURL: https://traefik.github.io/charts
+      chart: traefik
+      targetRevision: 43.4.0
+      helm:
+        releaseName: traefik
+        valueFiles:
+          - $values/kubernetes/traefik-public/values.yaml
+    - repoURL: https://github.com/p4radi53/k3s-lab.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/p4radi53/k3s-lab.git
+      targetRevision: main
+      path: kubernetes/traefik-public/manifests
   destination:
     server: https://kubernetes.default.svc
-    namespace: kube-system
+    namespace: traefik-public
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
+    retry:   # its hostPorts are rejected until kyverno-policies has synced the exception
+      limit: 10
+      backoff: {duration: 30s, factor: 2, maxDuration: 5m}
+    syncOptions:
+      - ServerSideApply=true   # the traefik.io CRDs are too large for client-side apply's annotation
