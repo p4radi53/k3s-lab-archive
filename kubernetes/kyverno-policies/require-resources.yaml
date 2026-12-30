@@ -3,7 +3,7 @@ kind: ValidatingPolicy
 metadata:
   name: require-resources
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Fail
   autogen:
     validatingAdmissionPolicy:
@@ -16,7 +16,7 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: NotIn
-          values: [kube-system]
+          values: [kube-system, system-upgrade]   # k3s upgrade Jobs can't set resources: dropping system-upgrade blocks upgrades
     resourceRules:
       - apiGroups: [""]
         apiVersions: ["v1"]
