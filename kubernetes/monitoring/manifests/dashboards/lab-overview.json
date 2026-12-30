@@ -1796,7 +1796,7 @@
       "gridPos": {
         "x": 0,
         "y": 55,
-        "w": 8,
+        "w": 12,
         "h": 9
       },
       "fieldConfig": {
@@ -1863,86 +1863,6 @@
       ]
     },
     {
-      "id": 31,
-      "type": "table",
-      "title": "Top 4xx host and path",
-      "datasource": {
-        "type": "loki",
-        "uid": "loki"
-      },
-      "gridPos": {
-        "x": 8,
-        "y": 55,
-        "w": 8,
-        "h": 9
-      },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": []
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "loki",
-            "uid": "loki"
-          },
-          "expr": "topk(15, sum by (RequestHost, RequestPath) (count_over_time({namespace=\"kube-system\", app=\"traefik\"} |= \"ClientHost\" | json | DownstreamStatus=~\"4..\" [$__range])))",
-          "legendFormat": "",
-          "queryType": "instant"
-        }
-      ],
-      "transformations": [
-        {
-          "id": "labelsToFields",
-          "options": {
-            "mode": "columns",
-            "keepLabels": [
-              "RequestHost",
-              "RequestPath"
-            ]
-          }
-        },
-        {
-          "id": "merge",
-          "options": {}
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true
-            },
-            "renameByName": {
-              "RequestHost": "Host",
-              "RequestPath": "Path",
-              "Value #A": "Requests",
-              "Value": "Requests"
-            },
-            "indexByName": {
-              "RequestHost": 0,
-              "RequestPath": 1
-            }
-          }
-        },
-        {
-          "id": "sortBy",
-          "options": {
-            "sort": [
-              {
-                "field": "Requests",
-                "desc": true
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
       "id": 32,
       "type": "table",
       "title": "Top User-Agents",
@@ -1951,9 +1871,9 @@
         "uid": "loki"
       },
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 55,
-        "w": 8,
+        "w": 12,
         "h": 9
       },
       "fieldConfig": {
