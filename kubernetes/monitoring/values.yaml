@@ -259,8 +259,11 @@ grafana:
       root_url: https://grafana.int.lab.p4radi53.com
     users:
       home_page: /d/lab-overview
+    auth:
+      disable_login_form: true
     auth.generic_oauth:
       enabled: true
+      auto_login: true
       name: GitHub (Dex)
       client_id: grafana
       scopes: openid email profile groups offline_access

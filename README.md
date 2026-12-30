@@ -48,7 +48,8 @@ Why things are the way they are: [`docs/decisions.md`](docs/decisions.md).
 When Dex, GitHub or Bitwarden is down (still needs Tailscale):
 
 - **kubectl:** `ssh ops@k3s-lab-main sudo k3s kubectl ...` (k3s admin; no admin cert on the Mac).
-- **Grafana:** user `grafana-admin`, password from the `monitoring/grafana-admin` Secret.
+- **Grafana:** API only (the login form is hidden): user `grafana-admin`, password from the
+  `monitoring/grafana-admin` Secret.
 - **Argo CD:** no local admin; use the break-glass kubectl on its Applications.
 - **Turn off OIDC for kubectl:** remove the `kube-apiserver-arg` line from
   `/etc/rancher/k3s/config.yaml` on main and `systemctl restart k3s`.
