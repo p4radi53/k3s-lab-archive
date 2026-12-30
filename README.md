@@ -93,7 +93,7 @@ ApplicationSet never deletes a tenant by itself.
 
 ## Backups
 
-Velero backs up all API objects except Secrets, Events and Leases daily at 03:00 UTC to the R2
+Velero backs up all API objects except Secrets, Events and Leases daily at 01:00 UTC to the R2
 bucket `k3s-lab-velero`, kept 30 days. Volume data only for pods annotated
 `backup.velero.io/backup-volumes: <volume>` (kopia, encrypted with `velero-repo-password` from
 Bitwarden; keep a copy of it outside the cluster). Such pods must run on `k3s-lab-worker-1`

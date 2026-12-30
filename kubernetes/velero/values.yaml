@@ -54,7 +54,7 @@ nodeAgent:
 
 schedules:
   daily:
-    schedule: "0 3 * * *"
+    schedule: "0 1 * * *"   # UTC: must stay before kured's 03:00-05:00 Europe/Berlin reboot window
     skipImmediately: true   # the first backup must not run before ESO has synced velero-repo-credentials
     template:
       ttl: 720h
