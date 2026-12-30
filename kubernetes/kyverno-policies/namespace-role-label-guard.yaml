@@ -1,0 +1,44 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: namespace-role-label-guard
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["namespaces"]
+  variables:
+    - name: labels
+      expression: object.metadata.?labels.orValue({})
+    - name: oldLabels
+      expression: "oldObject == null ? {} : oldObject.metadata.?labels.orValue({})"
+    - name: roleLabelsChanged
+      expression: >-
+        ['lab.p4radi53.com/tenant', 'lab.p4radi53.com/platform'].exists(k,
+        variables.labels[?k] != variables.oldLabels[?k])
+    - name: trusted
+      expression: >-
+        request.userInfo.username in [
+        'system:serviceaccount:argocd:argocd-application-controller',
+        'system:serviceaccount:velero:velero-server'] ||
+        request.userInfo.?groups.orValue([]).exists(g,
+        g in ['oidc:p4radi53-lab:k3s-lab-admin', 'system:masters'])
+  validations:
+    - expression: >-
+        !('lab.p4radi53.com/tenant' in variables.labels &&
+        'lab.p4radi53.com/platform' in variables.labels)
+      message: a namespace is either a tenant or platform, not both
+    - expression: "!variables.roleLabelsChanged || variables.trusted"
+      message: >-
+        only Argo CD, Velero and cluster admins may set, change or remove lab.p4radi53.com/tenant and
+        lab.p4radi53.com/platform
