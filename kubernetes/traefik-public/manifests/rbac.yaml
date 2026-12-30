@@ -44,30 +44,6 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: traefik-public-secrets
-  namespace: demo
-rules:
-  - apiGroups: [""]
-    resources: [secrets]
-    verbs: [get, list, watch]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: traefik-public-secrets
-  namespace: demo
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: traefik-public-secrets
-subjects:
-  - kind: ServiceAccount
-    name: traefik
-    namespace: traefik-public
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: traefik-public-secrets
   namespace: traefik-public
 rules:
   - apiGroups: [""]

@@ -32,7 +32,7 @@ ingressClass:
 
 providers:
   kubernetesIngress:
-    namespaces: [demo, traefik-public]  # a new public app also needs a Role in rbac.yaml and a rule in traefik-egress
+    namespaces: [demo, traefik-public]  # a new tenant also needs kubernetes/tenants/<ns>/traefik.yaml
     ingressClass: traefik   # both Traefiks share one controller name; without this it serves every class
   kubernetesCRD:
     namespaces: [traefik-public]
