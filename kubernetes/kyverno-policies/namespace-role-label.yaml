@@ -1,0 +1,30 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: namespace-role-label
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["namespaces"]
+  matchConditions:
+    - name: not-built-in
+      expression: "!(object.metadata.name in ['default', 'kube-public', 'kube-node-lease'])"
+  variables:
+    - name: labels
+      expression: object.metadata.?labels.orValue({})
+  validations:
+    - expression: >-
+        ('lab.p4radi53.com/tenant' in variables.labels) !=
+        ('lab.p4radi53.com/platform' in variables.labels)
+      message: a namespace must carry exactly one of lab.p4radi53.com/tenant and lab.p4radi53.com/platform
