@@ -5,7 +5,6 @@
     hcloud_network: k3s-lab
     ccm_chart_version: 1.39.3
     argocd_chart_version: 10.20.14
-    git_repo: https://github.com/p4radi53/k3s-lab.git
     manifests_dir: /var/lib/rancher/k3s/server/manifests
   tasks:
     - name: Require HCLOUD_TOKEN in the environment
@@ -216,8 +215,10 @@
                     g, p4radi53-lab:k3s-lab-viewer, role:readonly
       tags: [argocd]
 
-    - name: Wait for the Argo CD Application CRD
-      ansible.builtin.command: k3s kubectl wait --for condition=established --timeout=10s crd/applications.argoproj.io
+    - name: Wait for the Argo CD Application and AppProject CRDs
+      ansible.builtin.command: >-
+        k3s kubectl wait --for condition=established --timeout=10s
+        crd/applications.argoproj.io crd/appprojects.argoproj.io
       register: argocd_crd
       until: argocd_crd.rc == 0
       retries: 30
@@ -225,27 +226,9 @@
       changed_when: false
       check_mode: false
 
-    - name: Root Application (app of apps)
+    - name: Platform AppProject and root Application (app of apps)
       ansible.builtin.command:
         cmd: k3s kubectl apply -f -
-        stdin: |
-          apiVersion: argoproj.io/v1alpha1
-          kind: Application
-          metadata:
-            name: root
-            namespace: argocd
-          spec:
-            project: default
-            source:
-              repoURL: {{ git_repo }}
-              targetRevision: main
-              path: kubernetes/argocd
-            destination:
-              server: https://kubernetes.default.svc
-              namespace: argocd
-            syncPolicy:
-              automated:
-                prune: true
-                selfHeal: true
+        stdin: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../kubernetes/argocd/platform.yaml') }}"
       register: root_app
-      changed_when: "'unchanged' not in root_app.stdout"
+      changed_when: "' configured' in root_app.stdout or ' created' in root_app.stdout"

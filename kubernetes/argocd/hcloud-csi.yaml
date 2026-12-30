@@ -4,7 +4,7 @@ metadata:
   name: hcloud-csi
   namespace: argocd
 spec:
-  project: default
+  project: platform
   sources:
     - repoURL: https://charts.hetzner.cloud
       chart: hcloud-csi

@@ -4,7 +4,7 @@ metadata:
   name: oauth2-proxy
   namespace: argocd
 spec:
-  project: default
+  project: platform
   sources:
     - repoURL: https://oauth2-proxy.github.io/manifests
       chart: oauth2-proxy

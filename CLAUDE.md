@@ -58,7 +58,7 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 |---|---|
 | `terraform/` | Hetzner network, firewalls (by label), servers, cloud-init (`cloud-init/main.sh.tftpl`) |
 | `ansible/` | `harden.yml` → `preflight.yml` → `k3s.yml` → `bootstrap.yml` (Secrets, CCM, Argo CD + `root` app) |
-| `kubernetes/argocd/` | One Argo CD Application per file; the `root` app syncs this folder |
+| `kubernetes/argocd/` | One Argo CD Application per file; `platform.yaml` holds the `platform` AppProject and `root` (which syncs this folder, itself included) |
 | `kubernetes/<app>/` | Helm `values.yaml` or plain manifests referenced by those Applications |
 | `.github/workflows/` | `ci.yml` static checks; `commits.yml` lints commits + PR title |
 | `.github/commitlint/` | commitlint config (allowed scopes) and its pinned npm packages |
@@ -70,7 +70,8 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 
 - PR merged into `main` → Argo CD `root` app syncs `kubernetes/argocd/*` → each app syncs (automated,
   prune, selfHeal). Helm apps use two sources: pinned chart + `$values` from this repo.
-  Adding an app = adding one file in `kubernetes/argocd/`.
+  Adding an app = adding one file in `kubernetes/argocd/` (`project: platform`); a chart from a new
+  repo also needs that repo in `sourceRepos` in `platform.yaml`.
 - Child apps poll every ~3 min; to sync now:
   `kubectl -n argocd annotate application <app> argocd.argoproj.io/refresh=normal --overwrite`
 - The demo app (code, manifests, image tag bumps) lives in `p4radi53/k3s-lab-demo`; its Argo CD

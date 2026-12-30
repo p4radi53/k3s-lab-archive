@@ -4,7 +4,7 @@ metadata:
   name: traefik-public
   namespace: argocd
 spec:
-  project: default
+  project: platform
   sources:
     - repoURL: https://traefik.github.io/charts
       chart: traefik

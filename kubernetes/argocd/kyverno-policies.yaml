@@ -4,7 +4,7 @@ metadata:
   name: kyverno-policies
   namespace: argocd
 spec:
-  project: default
+  project: platform
   source:
     repoURL: https://github.com/p4radi53/k3s-lab.git
     targetRevision: main

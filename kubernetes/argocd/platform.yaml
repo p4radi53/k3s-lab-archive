@@ -1,0 +1,51 @@
+# ansible/bootstrap.yml applies this file as-is: keep it a plain manifest (no Helm, no Kustomize).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Cluster platform, managed from p4radi53/k3s-lab
+  sourceRepos:
+    - https://github.com/p4radi53/k3s-lab.git
+    - https://charts.dexidp.io
+    - https://charts.external-secrets.io
+    - https://charts.hetzner.cloud
+    - https://charts.jetstack.io
+    - https://grafana-community.github.io/helm-charts
+    - https://grafana.github.io/helm-charts
+    - https://kubereboot.github.io/charts
+    - https://kubernetes.github.io/autoscaler
+    - https://kyverno.github.io/kyverno
+    - https://oauth2-proxy.github.io/manifests
+    - https://pkgs.tailscale.com/helmcharts
+    - https://prometheus-community.github.io/helm-charts
+    - https://traefik.github.io/charts
+    - https://vmware-tanzu.github.io/helm-charts
+    - oci://ghcr.io/external-secrets/charts/bitwarden-sdk-server
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - {group: "*", kind: "*"}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/p4radi53/k3s-lab.git
+    targetRevision: main
+    path: kubernetes/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

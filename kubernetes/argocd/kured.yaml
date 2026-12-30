@@ -4,7 +4,7 @@ metadata:
   name: kured
   namespace: argocd
 spec:
-  project: default
+  project: platform
   sources:
     - repoURL: https://kubereboot.github.io/charts
       chart: kured

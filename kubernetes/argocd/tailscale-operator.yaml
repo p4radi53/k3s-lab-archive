@@ -4,7 +4,7 @@ metadata:
   name: tailscale-operator
   namespace: argocd
 spec:
-  project: default
+  project: platform
   sources:
     - repoURL: https://pkgs.tailscale.com/helmcharts
       chart: tailscale-operator
