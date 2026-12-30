@@ -138,7 +138,7 @@ When a decision changes, edit or delete its entry. Git keeps the history.
   token). Everything else comes from Git.
 - **One Hetzner token for Terraform, the CCM and CSI.** One token to manage. Not a scoped CCM token.
 - **CCM with routes and load balancers off.** Flannel does pod routing; there is no paid load balancer.
-- **Argo CD trimmed (no bundled Dex, notifications, ApplicationSet), app of apps.** Saves memory;
+- **Argo CD trimmed (no bundled Dex or notifications), app of apps.** Saves memory;
   adding an app is one file in `kubernetes/argocd/`.
 
 ## Ingress and TLS

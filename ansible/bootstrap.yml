@@ -191,13 +191,16 @@
                   requests: {cpu: 10m, memory: 32Mi}
                   limits: {memory: 128Mi}
               applicationSet:
-                replicas: 0
+                replicas: 1
                 resources:
                   requests: {cpu: 10m, memory: 32Mi}
                   limits: {memory: 128Mi}
               configs:
                 params:
                   server.insecure: true
+                  applicationsetcontroller.policy: create-update   # never delete generated Applications: offboarding is a manual argocd app delete
+                  applicationsetcontroller.enable.policy.override: false
+                  applicationsetcontroller.enable.scm.providers: false
                 cm:
                   admin.enabled: false
                   oidc.config: |
