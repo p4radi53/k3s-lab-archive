@@ -5,6 +5,8 @@ metadata:
   namespace: kube-system
 spec:
   valuesContent: |-
+    rbac:
+      enabled: false
     nodeSelector:
       kubernetes.io/hostname: k3s-lab-main
     deployment:
@@ -12,9 +14,11 @@ spec:
         lab.p4radi53.com/egress: restricted
     providers:
       kubernetesIngress:
+        namespaces: [demo]  # a new public app also needs a Role in rbac.yaml and a rule in networkpolicy-egress.yaml
         ingressClass: traefik  # both Traefiks share one controller name; without this it serves every class
       kubernetesCRD:
-        defaultTLSResourcesNamespace: kube-system  # TLSStores aren't filtered by class
+        namespaces: [traefik-public]
+        defaultTLSResourcesNamespace: traefik-public  # TLSStores aren't filtered by class
     ports:
       web:
         hostPort: 80
@@ -31,9 +35,9 @@ spec:
         asDefault: true        # else every Ingress is also served on the metrics port
         http:
           middlewares:
-            - kube-system-ratelimit@kubernetescrd
-            - kube-system-inflightreq@kubernetescrd
-            - kube-system-hsts@kubernetescrd
+            - traefik-public-ratelimit@kubernetescrd
+            - traefik-public-inflightreq@kubernetescrd
+            - traefik-public-hsts@kubernetescrd
     service:
       spec:
         type: ClusterIP      # chart >= v40: service.spec.type (service.type is ignored)

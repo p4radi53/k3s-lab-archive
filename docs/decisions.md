@@ -136,6 +136,10 @@ When a decision changes, edit or delete its entry. Git keeps the history.
 
 - **Bundled Traefik on hostPort 80/443 on main.** A Hetzner load balancer costs money. Accepted:
   ingress is a single point of failure.
+- **Public Traefik reads Secrets only in the namespaces it serves (`demo`) and `traefik-public`,
+  which holds its middlewares; our own RBAC replaces the chart's.** The chart's ClusterRole reads
+  every Secret, and `kube-system` holds the Hetzner tokens. Not the chart's `rbac.namespaced`: it
+  can't read IngressClasses, so Ingresses with `ingressClassName` would be ignored.
 - **A second Traefik for the tailnet, behind one Tailscale LoadBalancer, with one `*.int.lab`
   wildcard certificate.** One proxy pod for any number of UIs, our own domain, and only the wildcard
   in CT logs. Not a Tailscale Ingress per app (one pod and one `ts.net` name each), split DNS (needs
