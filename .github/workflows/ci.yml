@@ -12,6 +12,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash   # bash -eo pipefail: without it a failing helm template piped into kubeconform passes
+
 jobs:
   terraform:
     runs-on: ubuntu-26.04
@@ -117,7 +121,7 @@ jobs:
       - name: traefik-internal chart with our values
         run: |
           helm repo add traefik https://traefik.github.io/charts
-          helm template traefik-internal traefik/traefik --version 43.4.0 -n traefik-internal --skip-crds \
+          helm template traefik-internal traefik/traefik --version 43.4.0 -n traefik-internal --skip-crds --api-versions monitoring.coreos.com/v1 \
             -f kubernetes/traefik-internal/values.yaml \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: traefik-public chart with our values
