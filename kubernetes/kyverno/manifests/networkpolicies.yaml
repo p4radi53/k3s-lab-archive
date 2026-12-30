@@ -45,3 +45,19 @@ spec:
               app.kubernetes.io/name: prometheus
       ports:
         - {port: 8000, protocol: TCP}
+---
+# Kyverno doesn't generate into its own namespace, so block-cloud-metadata is copied here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: block-cloud-metadata
+  namespace: kyverno
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {}
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [169.254.169.254/32]
