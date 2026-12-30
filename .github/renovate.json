@@ -242,7 +242,9 @@
       "matchDepNames": [
         "yannh/kubeconform",
         "koalaman/shellcheck",
-        "gitleaks/gitleaks"
+        "gitleaks/gitleaks",
+        "kyverno/kyverno",
+        "mikefarah/yq"
       ],
       "prBodyNotes": [
         "Renovate can't compute the release asset's SHA256: update the matching `*_SHA256` in `ci.yml` in this PR, or CI fails."

@@ -63,7 +63,23 @@ jobs:
           curl -sfLo kc.tgz "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
           echo "${KUBECONFORM_SHA256}  kc.tgz" | sha256sum -c -
           sudo tar -xzf kc.tgz -C /usr/local/bin kubeconform
-          mkdir -p "$KUBECONFORM_CACHE"
+          mkdir -p "$KUBECONFORM_CACHE" "$RUNNER_TEMP/rendered"
+      - name: Install kyverno
+        env:
+          KYVERNO_VERSION: 1.20.0
+          KYVERNO_SHA256: 06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2
+        run: |
+          curl -sfLo ky.tgz "https://github.com/kyverno/kyverno/releases/download/v${KYVERNO_VERSION}/kyverno-cli_v${KYVERNO_VERSION}_linux_x86_64.tar.gz"
+          echo "${KYVERNO_SHA256}  ky.tgz" | sha256sum -c -
+          sudo tar -xzf ky.tgz -C /usr/local/bin kyverno
+      - name: Install yq
+        env:
+          YQ_VERSION: 4.55.1
+          YQ_SHA256: 6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9
+        run: |
+          curl -sfLo yq "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_amd64"
+          echo "${YQ_SHA256}  yq" | sha256sum -c -
+          sudo install -m 0755 yq /usr/local/bin/yq
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ env.KUBECONFORM_CACHE }}
@@ -83,6 +99,7 @@ jobs:
         run: |
           for t in kubernetes/tenants/*.yaml; do
             helm template "tenant-$(basename "$t" .yaml)" charts/tenant -f "$t" --set name="$(basename "$t" .yaml)" \
+              | tee "$RUNNER_TEMP/rendered/tenant-$(basename "$t" .yaml).yaml" \
               | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
           done
       - name: hcloud-csi chart with our values
@@ -90,84 +107,98 @@ jobs:
           helm repo add hcloud https://charts.hetzner.cloud
           helm template hcloud-csi hcloud/hcloud-csi --version 2.25.0 -n kube-system \
             -f kubernetes/hcloud-csi/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/hcloud-csi.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: cert-manager chart with our values
         run: |
           helm repo add jetstack https://charts.jetstack.io
           helm template cert-manager jetstack/cert-manager --version v1.22.0 -n cert-manager \
             -f kubernetes/cert-manager/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/cert-manager.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: kube-prometheus-stack chart with our values
         run: |
           helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
           helm template kps prometheus-community/kube-prometheus-stack --version 96.9.5 -n monitoring \
             -f kubernetes/monitoring/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/kps.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: loki chart with our values
         run: |
           helm repo add grafana-community https://grafana-community.github.io/helm-charts
           helm template loki grafana-community/loki --version 22.6.1 -n monitoring \
             -f kubernetes/loki/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/loki.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: alloy chart with our values
         run: |
           helm repo add grafana https://grafana.github.io/helm-charts
           helm template alloy grafana/alloy --version 1.17.0 -n monitoring \
             -f kubernetes/alloy/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/alloy.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: tailscale-operator chart with our values
         run: |
           helm repo add tailscale https://pkgs.tailscale.com/helmcharts
           helm template tailscale-operator tailscale/tailscale-operator --version 1.106.6 -n tailscale \
             -f kubernetes/tailscale-operator/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/tailscale-operator.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: traefik-internal chart with our values
         run: |
           helm repo add traefik https://traefik.github.io/charts
           helm template traefik-internal traefik/traefik --version 43.4.0 -n traefik-internal --skip-crds --api-versions monitoring.coreos.com/v1 \
             -f kubernetes/traefik-internal/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/traefik-internal.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: traefik-public chart with our values
         run: |
           helm repo add traefik https://traefik.github.io/charts
           helm template traefik traefik/traefik --version 43.4.0 -n traefik-public --skip-crds --api-versions monitoring.coreos.com/v1 \
             -f kubernetes/traefik-public/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/traefik.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: dex chart with our values
         run: |
           helm repo add dex https://charts.dexidp.io
           helm template dex dex/dex --version 0.26.0 -n dex \
             -f kubernetes/dex/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/dex.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: oauth2-proxy chart with our values
         run: |
           helm repo add oauth2-proxy https://oauth2-proxy.github.io/manifests
           helm template oauth2-proxy oauth2-proxy/oauth2-proxy --version 10.7.4 -n oauth2-proxy \
             -f kubernetes/oauth2-proxy/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/oauth2-proxy.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: external-secrets chart with our values
         run: |
           helm repo add external-secrets https://charts.external-secrets.io
           helm template external-secrets external-secrets/external-secrets --version 3.0.0 -n external-secrets \
             -f kubernetes/external-secrets/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/external-secrets.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: kured chart with our values
         run: |
           helm repo add kubereboot https://kubereboot.github.io/charts
           helm template kured kubereboot/kured --version 6.1.0 -n kured \
             -f kubernetes/kured/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/kured.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: velero chart with our values
         run: |
           helm repo add vmware-tanzu https://vmware-tanzu.github.io/helm-charts
           helm template velero vmware-tanzu/velero --version 12.2.6 -n velero \
             -f kubernetes/velero/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/velero.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: kyverno chart with our values
         run: |
           helm repo add kyverno https://kyverno.github.io/kyverno
           helm template kyverno kyverno/kyverno --version 3.10.0 -n kyverno \
             -f kubernetes/kyverno/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/kyverno.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -skip CustomResourceDefinition -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: cluster-autoscaler chart with our values
         run: |
@@ -176,12 +207,16 @@ jobs:
             -f kubernetes/cluster-autoscaler/values.yaml \
             --set-file workerScript=kubernetes/cluster-autoscaler/worker.sh \
             --set-file podAnnotations.k3s-lab/worker-sh=kubernetes/cluster-autoscaler/worker.sh \
+            | tee "$RUNNER_TEMP/rendered/cluster-autoscaler.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
       - name: bitwarden-sdk-server chart with our values
         run: |
           helm template bitwarden-sdk-server oci://ghcr.io/external-secrets/charts/bitwarden-sdk-server --version v0.8.1 -n external-secrets \
             -f kubernetes/bitwarden-sdk-server/values.yaml \
+            | tee "$RUNNER_TEMP/rendered/bitwarden-sdk-server.yaml" \
             | kubeconform -strict -summary -cache "$KUBECONFORM_CACHE" -schema-location default -schema-location "$CRD_SCHEMAS" -
+      - name: Admission policies on our manifests and the charts above
+        run: .github/scripts/kyverno-check.sh "$RUNNER_TEMP/rendered"
 
   shell:
     runs-on: ubuntu-26.04
@@ -212,7 +247,7 @@ jobs:
             exit 1
           fi
       - name: Repo scripts
-        run: shellcheck .github/rulesets/apply.sh kubernetes/cluster-autoscaler/worker.sh
+        run: shellcheck .github/rulesets/apply.sh .github/scripts/kyverno-check.sh kubernetes/cluster-autoscaler/worker.sh
 
   secrets:
     runs-on: ubuntu-26.04

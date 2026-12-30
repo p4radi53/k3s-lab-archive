@@ -105,8 +105,8 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 
 ## Validate locally (same as CI, `.github/workflows/ci.yml`)
 
-Locally only `terraform` and `helm` are installed; `kubeconform`, `ansible-lint`, `shellcheck`
-and `gitleaks` are not (ask before installing). Versions are pinned in `ci.yml`.
+Locally only `terraform` and `helm` are installed; `kubeconform`, `ansible-lint`, `shellcheck`,
+`gitleaks`, `kyverno` and `yq` are not (ask before installing). Versions are pinned in `ci.yml`.
 
 ```sh
 # Terraform (from terraform/)
@@ -122,6 +122,8 @@ find kubernetes -name '*.yaml' ! -name 'values.yaml' -print0 \
 helm template kps prometheus-community/kube-prometheus-stack --version 96.9.4 -n monitoring \
   -f kubernetes/monitoring/values.yaml \
   | kubeconform -strict -summary -skip CustomResourceDefinition -schema-location default -schema-location "$CRD" -
+# Admission policies (repo root; needs kyverno and yq): render the charts as CI does into one folder, then
+.github/scripts/kyverno-check.sh <folder>
 # Commit messages (repo root)
 npm ci --prefix .github/commitlint --ignore-scripts
 printf '%s' 'fix(k3s): ...' | npx --prefix .github/commitlint commitlint --config .github/commitlint/commitlint.config.mjs
