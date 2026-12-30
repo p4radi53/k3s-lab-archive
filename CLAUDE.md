@@ -60,7 +60,7 @@ Start with `README.md` (diagram, kubectl, break-glass, rebuild) and `docs/decisi
 | `ansible/` | `harden.yml` → `preflight.yml` → `k3s.yml` → `bootstrap.yml` (Secrets, CCM, Argo CD + `root` app) |
 | `kubernetes/argocd/` | One Argo CD Application per file; `platform.yaml` holds the `platform` AppProject, the locked `default` one and `root` (which syncs this folder, itself included) |
 | `kubernetes/<app>/` | Helm `values.yaml` or plain manifests referenced by those Applications |
-| `kubernetes/tenants/<ns>/` | Tenant namespaces with their quota and limits, synced by the `tenants` app |
+| `kubernetes/tenants/<ns>/` | Tenant namespaces with their quota, limits and RoleBinding, synced by the `tenants` app |
 | `.github/workflows/` | `ci.yml` static checks; `commits.yml` lints commits + PR title |
 | `.github/commitlint/` | commitlint config (allowed scopes) and its pinned npm packages |
 | `.github/rulesets/` | `main` ruleset as JSON + `apply.sh` (run by the user after the PR merges) |

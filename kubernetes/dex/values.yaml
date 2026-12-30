@@ -61,7 +61,7 @@ config:
         redirectURI: https://dex.int.lab.p4radi53.com/callback
         orgs:
           - name: p4radi53-lab
-            teams: [k3s-lab-admin, k3s-lab-viewer]
+            teams: [k3s-lab-admin, k3s-lab-viewer, k3s-lab-demo]
         teamNameField: slug
         useLoginAsID: false
 
