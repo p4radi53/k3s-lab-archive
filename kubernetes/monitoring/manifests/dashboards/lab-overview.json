@@ -1417,8 +1417,8 @@
     },
     {
       "id": 24,
-      "type": "table",
-      "title": "Certificates: days left",
+      "type": "stat",
+      "title": "Certificate days left (soonest)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1427,7 +1427,7 @@
         "x": 16,
         "y": 38,
         "w": 8,
-        "h": 8
+        "h": 4
       },
       "fieldConfig": {
         "defaults": {
@@ -1452,17 +1452,22 @@
           "color": {
             "mode": "thresholds"
           },
-          "custom": {
-            "cellOptions": {
-              "type": "color-text"
-            }
-          }
+          "decimals": 0
         },
         "overrides": []
       },
       "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
       },
       "targets": [
         {
@@ -1471,48 +1476,13 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(certmanager_certificate_expiration_timestamp_seconds - time()) / 86400",
+          "expr": "min(certmanager_certificate_expiration_timestamp_seconds - time()) / 86400",
           "legendFormat": "",
           "instant": true,
-          "range": false,
-          "format": "table"
+          "range": false
         }
       ],
-      "description": "cert-manager renews 30 days before expiry: under 25 means renewal is failing.",
-      "transformations": [
-        {
-          "id": "labelsToFields",
-          "options": {
-            "mode": "columns",
-            "keepLabels": [
-              "exported_namespace",
-              "name"
-            ]
-          }
-        },
-        {
-          "id": "merge",
-          "options": {}
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true
-            },
-            "renameByName": {
-              "exported_namespace": "Namespace",
-              "name": "Certificate",
-              "Value": "Days left",
-              "Value #A": "Days left"
-            },
-            "indexByName": {
-              "exported_namespace": 0,
-              "name": 1
-            }
-          }
-        }
-      ]
+      "description": "cert-manager renews 30 days before expiry: under 25 means renewal is failing."
     },
     {
       "id": 25,
@@ -1525,7 +1495,7 @@
       "gridPos": {
         "x": 0,
         "y": 42,
-        "w": 16,
+        "w": 24,
         "h": 4
       },
       "fieldConfig": {
