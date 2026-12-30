@@ -31,3 +31,4 @@ spec:
     managedNamespaceMetadata:
       labels:
         pod-security.kubernetes.io/enforce: privileged
+        lab.p4radi53.com/platform: "true"
