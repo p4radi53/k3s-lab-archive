@@ -85,6 +85,11 @@ spec:
         c.securityContext.seccompProfile.type in ['RuntimeDefault', 'Localhost'] : variables.podSeccomp))
         .map(c, c.name).join(', ')
     - expression: >-
+        variables.containers.all(c, c.?securityContext.?readOnlyRootFilesystem.orValue(false))
+      messageExpression: >-
+        'readOnlyRootFilesystem must be true: ' + variables.containers.filter(c,
+        !c.?securityContext.?readOnlyRootFilesystem.orValue(false)).map(c, c.name).join(', ')
+    - expression: >-
         variables.podSpec.?serviceAccountName.orValue('default') != 'default' ||
         variables.podSpec.?automountServiceAccountToken.orValue(true) == false
       message: pods on the default ServiceAccount must set automountServiceAccountToken to false
