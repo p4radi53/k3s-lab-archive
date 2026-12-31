@@ -1,5 +1,10 @@
 # k3s-lab
 
+> [!NOTE]
+> **Archived snapshot.** This repository is kept only for learning, templating and portfolio
+> purposes. It is no longer maintained, and the live configuration has moved to a private
+> repository. Treat it as a reference, not as a description of a running system.
+
 A k3s cluster on Hetzner Cloud (Terraform → Ansible → Argo CD): two nodes, plus a Minecraft node
 that Cluster Autoscaler creates only while someone plays. Built to learn DevOps hands-on.
 Everything is rebuilt from this repo plus a few secrets in `~/.env`.
